@@ -5,7 +5,6 @@ import { StyleSheet, TextInput, View } from 'react-native';
 import { Button, Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
 import { DimmedDecimalAmount } from '@/components/shared/amount';
-import { IssueCard } from '@/components/shared/issue-card';
 import { CompactSegmentedButtons } from '@/components/shared/controls';
 import { CopyableValue } from '@/components/shared/copyable-value';
 import { DetailRow, DetailSections, SECTION_CARD_INNER_RADIUS, SectionCard } from '@/components/shared/detail-rows';
@@ -24,7 +23,6 @@ import {
   getInStoreSections,
   ONLINE_PRODUCTS,
   ONLINE_SECTIONS,
-  paymentFailure,
   PRODUCT_DETAIL_FIELDS,
 } from '@/data/transaction-detail';
 import type { TransactionRecord } from '@/data/transactions';
@@ -52,7 +50,6 @@ export function TransactionDetail({ transaction, channel }: { transaction: Trans
   const theme = useTheme();
   const online = channel === 'online';
   const events = getActivityEvents(transaction, channel);
-  const failure = transaction.status.tone === 'failed' ? paymentFailure(transaction) : null;
   const [refundOpen, setRefundOpen] = useState(false);
   const [chargeSlipOpen, setChargeSlipOpen] = useState(false);
   const [productOpen, setProductOpen] = useState(false);
@@ -93,8 +90,7 @@ export function TransactionDetail({ transaction, channel }: { transaction: Trans
       compactTitle={amount(transaction.amount)}
       compactSubtitle={`${transaction.paymentLabel} · ${transaction.provider}`}
       hero={hero}
-      // A failed payment took no money: no charge slip or refund to offer.
-      footer={failure ? undefined :
+      footer={
         APP_PAGE_LAYOUT ? (
           // Figma 7132:120434 / 7138:127499: Charge slip (in-store) or Map IMEI number (online), then Refund transaction.
           <>
@@ -143,9 +139,6 @@ export function TransactionDetail({ transaction, channel }: { transaction: Trans
 
       {/* One card per segment, evenly spaced; Activity comes first (user decision). */}
       <View style={styles.cards}>
-        {failure ? (
-          <IssueCard label="Payment failed" title={failure.reason} body={failure.explanation} steps={failure.steps} />
-        ) : null}
         <ActivityTimeline events={events} carded detailLinks={online} />
         <DetailSections
           carded
