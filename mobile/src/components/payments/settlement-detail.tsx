@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Button, FAB, Icon, IconButton, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Button, FAB, IconButton, Text, useTheme } from 'react-native-paper';
 
 import { Divider } from '@/components/shared/divider';
 import { SearchField } from '@/components/search-field';
@@ -10,6 +10,7 @@ import { BankLogo } from '@/components/shared/bank-logo';
 import { CopyableValue } from '@/components/shared/copyable-value';
 import { DetailRow, SECTION_CARD_INNER_RADIUS, SectionCard } from '@/components/shared/detail-rows';
 import { HelpCard } from '@/components/shared/help-card';
+import { IssueCard } from '@/components/shared/issue-card';
 import { CollapsingDetailScreen, DETAIL_FOOTER_BUTTON_RADIUS, type StatusGradientTone } from '@/components/shared/detail-screen';
 import { DayGroupedList, dayTotals, displayTimestamp, groupByDay, sortNewestFirst } from '@/components/shared/day-groups';
 import { DotStatusBadge } from '@/components/shared/status';
@@ -17,7 +18,7 @@ import { APP_PAGE_LAYOUT } from '@/constants/experiments';
 import { concentric, Shape } from '@/constants/shape';
 import { formatCount, formatInr } from '@/data/common';
 import { Fonts } from '@/constants/theme';
-import { type SettlementRejection, type SettlementRow, type SettlementStatus, settlementDetailRows } from '@/data/settlements';
+import { type SettlementRow, type SettlementStatus, settlementDetailRows } from '@/data/settlements';
 import { useToast } from '@/hooks/use-toast';
 
 import { ActivityTimeline, type TimelineEvent } from './activity-timeline';
@@ -216,7 +217,14 @@ export function SettlementDetail({ settlement }: { settlement: SettlementRow }) 
       }>
       {/* One card per segment, evenly spaced (same layout as Transaction details). */}
       <View style={styles.cards} onLayout={(event) => setCardsTop(event.nativeEvent.layout.y)}>
-        {rejection ? <RejectionCard rejection={rejection} bank={settlement.bankName} account={settlement.accountLabel} /> : null}
+        {rejection ? (
+          <IssueCard
+            label="Payout rejected"
+            title={rejection.reason}
+            body={`${settlement.bankName} bank, ${settlement.accountLabel}. ${rejection.explanation}`}
+            steps={rejection.steps}
+          />
+        ) : null}
         {APP_PAGE_LAYOUT ? <ActivityTimeline events={activity} carded /> : null}
         <SectionCard
           title={APP_PAGE_LAYOUT ? 'Deductions' : 'Amount breakdown'}
@@ -303,43 +311,7 @@ const PAGE_SIZE = 10;
 const SEARCH_PADDING = 8;
 const SEARCH_INNER_RADIUS = concentric(Shape.max, SEARCH_PADDING);
 
-/** Why the bank returned a payout and how to fix it: the first card on a rejected settlement, like the Help card (headset tile → red warning tile). */
-function RejectionCard({ rejection, bank, account }: { rejection: SettlementRejection; bank: string; account: string }) {
-  const theme = useTheme();
-  const muted = { color: theme.colors.onSurfaceVariant };
-  return (
-    <View style={[styles.rejectCard, { backgroundColor: theme.colors.surface }]} accessibilityRole="summary">
-      <View style={[styles.rejectIcon, { backgroundColor: theme.colors.errorContainer }]}>
-        <Icon source="warning-circle" size={16} color={theme.colors.error} />
-      </View>
-      <View style={styles.rejectText}>
-        <Text style={[styles.rejectLabel, { color: theme.colors.error }]}>Payout rejected</Text>
-        <Text style={[styles.rejectTitle, { color: theme.colors.onSurface }]}>{rejection.reason}</Text>
-        <Text style={[styles.rejectBody, muted]}>{bank} bank, {account}. {rejection.explanation}</Text>
-      </View>
-      <View style={[styles.rejectSteps, { borderTopColor: theme.colors.outlineVariant }]}>
-        <Text style={[styles.rejectTitle, { color: theme.colors.onSurface }]}>What to do</Text>
-        {rejection.steps.map((step, i) => (
-          <View key={step} style={styles.rejectStep}>
-            <Text style={[styles.rejectBody, styles.rejectNum, muted]}>{i + 1}.</Text>
-            <Text style={[styles.rejectBody, styles.flex, muted]}>{step}</Text>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  rejectCard: { borderRadius: Shape.max, padding: 12, gap: 12 },
-  rejectIcon: { width: 32, height: 32, borderRadius: Shape.small, alignItems: 'center', justifyContent: 'center' },
-  rejectText: { gap: 4 },
-  rejectLabel: { fontFamily: Fonts.medium, fontSize: 12, lineHeight: 16 },
-  rejectTitle: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20 },
-  rejectBody: { fontFamily: Fonts.regular, fontSize: 14, lineHeight: 20 },
-  rejectSteps: { gap: 4, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
-  rejectStep: { flexDirection: 'row', gap: 6 },
-  rejectNum: { width: 16 },
   hero: { gap: 10, alignItems: 'center', paddingBottom: 8 },
   bankTile: { width: 36, height: 36, borderRadius: Shape.small, alignItems: 'center', justifyContent: 'center' },
   heroPills: { flexDirection: 'row', alignItems: 'center', gap: 8 },

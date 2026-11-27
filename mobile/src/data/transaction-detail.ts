@@ -124,26 +124,58 @@ export function getActivityEvents(tx: TransactionRecord, channel: DetailChannel)
   }
 
   if (tx.status.tone === 'failed') {
+    const failure = paymentFailure(tx);
     return [
       {
         id: 'payment-failed',
         title: 'Payment failed',
         timestamp: at,
         tone: 'failed',
-        badge: 'UPI intent',
-        details: [
-          { label: 'Failure stage', value: 'Debit timeout' },
-          { label: 'Reason', value: 'Issuer bank timeout' },
-          { label: 'Error code', value: 'U17' },
-          { label: 'Retry advised', value: 'Yes' },
-          { label: 'Transaction ID', value: tx.transactionId },
-        ],
+        badge: failure.badge,
+        details: [...failure.details, { label: 'Transaction ID', value: tx.transactionId }],
       },
       paymentInitiated,
     ];
   }
 
   return [settlementCompleted, paymentRefund, paymentCaptured, paymentInitiated];
+}
+
+/** Why a payment failed, in the merchant's words, from how the customer paid (card decline or UPI bank timeout). */
+export type PaymentFailure = {
+  reason: string;
+  explanation: string;
+  steps: string[];
+  badge: string;
+  details: { label: string; value: string }[];
+};
+
+export function paymentFailure(tx: TransactionRecord): PaymentFailure {
+  if (tx.paymentMode === 'card') {
+    return {
+      reason: 'Card declined: insufficient funds',
+      explanation: `The customer's bank declined ${tx.provider} because the account did not have enough balance. No money was taken from the customer.`,
+      steps: ['Ask the customer to pay with another card or by UPI.', 'No refund is needed: nothing was debited.'],
+      badge: tx.provider,
+      details: [
+        { label: 'Failure reason', value: 'Insufficient funds' },
+        { label: 'Response code', value: '51' },
+        { label: 'Declined by', value: "Customer's bank (issuer)" },
+        { label: 'Money debited', value: 'No' },
+      ],
+    };
+  }
+  return {
+    reason: "Customer's bank did not respond",
+    explanation: "The customer's bank timed out before confirming the UPI debit. If money left the customer's account, their bank returns it within 48 hours.",
+    steps: ['Ask the customer to try again, or pay another way.', 'No refund is needed from your side.'],
+    badge: 'UPI intent',
+    details: [
+      { label: 'Failure reason', value: 'Issuer bank timeout' },
+      { label: 'Error code', value: 'U17' },
+      { label: 'Retry advised', value: 'Yes' },
+    ],
+  };
 }
 
 /** Web: the in-store (default) detail sections. */
