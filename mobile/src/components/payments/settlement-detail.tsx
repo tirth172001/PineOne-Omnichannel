@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Button, FAB, IconButton, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Button, FAB, Icon, IconButton, Text, useTheme } from 'react-native-paper';
 
 import { Divider } from '@/components/shared/divider';
 import { SearchField } from '@/components/search-field';
@@ -17,7 +17,7 @@ import { APP_PAGE_LAYOUT } from '@/constants/experiments';
 import { concentric, Shape } from '@/constants/shape';
 import { formatCount, formatInr } from '@/data/common';
 import { Fonts } from '@/constants/theme';
-import { type SettlementRow, type SettlementStatus, settlementDetailRows } from '@/data/settlements';
+import { type SettlementRejection, type SettlementRow, type SettlementStatus, settlementDetailRows } from '@/data/settlements';
 import { useToast } from '@/hooks/use-toast';
 
 import { ActivityTimeline, type TimelineEvent } from './activity-timeline';
@@ -69,7 +69,11 @@ export function SettlementDetail({ settlement }: { settlement: SettlementRow }) 
     ...(settlement.status === 'Settled'
       ? [{ id: 'settled', title: 'Settled in account', timestamp: `${settlement.settlementDatePrimary}, ${settlement.settlementDateSecondary}`, tone: 'success' as const, details: [] }]
       : []),
+    ...(settlement.rejection
+      ? [{ id: 'rejected', title: `Payout rejected by ${settlement.bankName} bank`, timestamp: settlement.rejection.rejectedAt, tone: 'failed' as const, details: [] }]
+      : []),
   ];
+  const rejection = settlement.rejection;
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -126,11 +130,11 @@ export function SettlementDetail({ settlement }: { settlement: SettlementRow }) 
       </View>
       <DimmedDecimalAmount value={formatInr(settlement.netAmount)} size="medium" />
       <View style={styles.heroPills}>
-        <DotStatusBadge label={settlement.status} tone={settlementStatusTone(settlement.status)} />
+        <DotStatusBadge label={rejection ? 'Rejected' : settlement.status} tone={settlementStatusTone(settlement.status)} />
         <CopyableValue variant="pill" value={settlement.utr} label={`UTR: ${settlement.utr}`} />
       </View>
       <Text variant="bodyMedium" style={[styles.meta, muted]}>
-        Settled to: {settlement.bankName} bank, {settlement.accountLabel}
+        {rejection ? 'Not settled' : 'Settled to'}: {settlement.bankName} bank, {settlement.accountLabel}
       </Text>
     </View>
   ) : (
@@ -198,19 +202,21 @@ export function SettlementDetail({ settlement }: { settlement: SettlementRow }) 
         </Animated.View>
       )}
       footer={
+        // A rejected payout's main action is its fix, in place of the report download.
         <Button
           mode="contained"
           icon={APP_PAGE_LAYOUT ? undefined : 'download-simple'}
-          onPress={() => toast('Downloading MPR...')}
-          accessibilityLabel="Download MPR (merchant payment report)"
+          onPress={rejection ? () => router.push(rejection.action.href) : () => toast('Downloading MPR...')}
+          accessibilityLabel={rejection ? rejection.action.label : 'Download MPR (merchant payment report)'}
           style={styles.footerButton}
           contentStyle={APP_PAGE_LAYOUT ? styles.appFooterContent : undefined}
           labelStyle={APP_PAGE_LAYOUT ? styles.appFooterLabel : undefined}>
-          {APP_PAGE_LAYOUT ? 'Download MPR report' : 'Download MPR'}
+          {rejection ? rejection.action.label : APP_PAGE_LAYOUT ? 'Download MPR report' : 'Download MPR'}
         </Button>
       }>
       {/* One card per segment, evenly spaced (same layout as Transaction details). */}
       <View style={styles.cards} onLayout={(event) => setCardsTop(event.nativeEvent.layout.y)}>
+        {rejection ? <RejectionCard rejection={rejection} bank={settlement.bankName} account={settlement.accountLabel} /> : null}
         {APP_PAGE_LAYOUT ? <ActivityTimeline events={activity} carded /> : null}
         <SectionCard
           title={APP_PAGE_LAYOUT ? 'Deductions' : 'Amount breakdown'}
@@ -297,7 +303,43 @@ const PAGE_SIZE = 10;
 const SEARCH_PADDING = 8;
 const SEARCH_INNER_RADIUS = concentric(Shape.max, SEARCH_PADDING);
 
+/** Why the bank returned a payout and how to fix it: the first card on a rejected settlement, like the Help card (headset tile → red warning tile). */
+function RejectionCard({ rejection, bank, account }: { rejection: SettlementRejection; bank: string; account: string }) {
+  const theme = useTheme();
+  const muted = { color: theme.colors.onSurfaceVariant };
+  return (
+    <View style={[styles.rejectCard, { backgroundColor: theme.colors.surface }]} accessibilityRole="summary">
+      <View style={[styles.rejectIcon, { backgroundColor: theme.colors.errorContainer }]}>
+        <Icon source="warning-circle" size={16} color={theme.colors.error} />
+      </View>
+      <View style={styles.rejectText}>
+        <Text style={[styles.rejectLabel, { color: theme.colors.error }]}>Payout rejected</Text>
+        <Text style={[styles.rejectTitle, { color: theme.colors.onSurface }]}>{rejection.reason}</Text>
+        <Text style={[styles.rejectBody, muted]}>{bank} bank, {account}. {rejection.explanation}</Text>
+      </View>
+      <View style={[styles.rejectSteps, { borderTopColor: theme.colors.outlineVariant }]}>
+        <Text style={[styles.rejectTitle, { color: theme.colors.onSurface }]}>What to do</Text>
+        {rejection.steps.map((step, i) => (
+          <View key={step} style={styles.rejectStep}>
+            <Text style={[styles.rejectBody, styles.rejectNum, muted]}>{i + 1}.</Text>
+            <Text style={[styles.rejectBody, styles.flex, muted]}>{step}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  rejectCard: { borderRadius: Shape.max, padding: 12, gap: 12 },
+  rejectIcon: { width: 32, height: 32, borderRadius: Shape.small, alignItems: 'center', justifyContent: 'center' },
+  rejectText: { gap: 4 },
+  rejectLabel: { fontFamily: Fonts.medium, fontSize: 12, lineHeight: 16 },
+  rejectTitle: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20 },
+  rejectBody: { fontFamily: Fonts.regular, fontSize: 14, lineHeight: 20 },
+  rejectSteps: { gap: 4, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  rejectStep: { flexDirection: 'row', gap: 6 },
+  rejectNum: { width: 16 },
   hero: { gap: 10, alignItems: 'center', paddingBottom: 8 },
   bankTile: { width: 36, height: 36, borderRadius: Shape.small, alignItems: 'center', justifyContent: 'center' },
   heroPills: { flexDirection: 'row', alignItems: 'center', gap: 8 },

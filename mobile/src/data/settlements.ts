@@ -44,7 +44,44 @@ export type SettlementRow = {
   weekendSettlementEnabled: boolean
   odsEnabled: boolean
   odsCutoff: string
+  /** Rejected payouts (status Failed): why the bank returned the money, and the fix. */
+  rejection?: SettlementRejection
 }
+
+/** A payout the merchant's bank returned (NEFT/IMPS return reason), with what to do. */
+export type SettlementRejection = {
+  reason: string
+  explanation: string
+  steps: string[]
+  rejectedAt: string
+  action: { label: string; href: '/business-profile/bank-accounts' | '/support' }
+}
+
+/** Return reasons banks send back, in the merchant's words. The first rejected batch gets the first. */
+const SETTLEMENT_REJECTIONS: Omit<SettlementRejection, 'rejectedAt'>[] = [
+  {
+    reason: 'Bank account not active',
+    explanation: 'Your bank returned this payout because the account is inactive (dormant): no customer-led transaction for 2 years. Your money is safe with Pine Labs.',
+    steps: [
+      'Reactivate the account: visit your branch with your KYC documents.',
+      'Or add another active bank account for settlements.',
+      'We pay this amount again within 24 hours of the fix.',
+    ],
+    action: { label: 'Update bank account', href: '/business-profile/bank-accounts' },
+  },
+  {
+    reason: 'Bank account closed',
+    explanation: 'Your bank returned this payout because the account has been closed. Your money is safe with Pine Labs.',
+    steps: ['Add an active bank account for settlements.', 'We pay the held amount to the new account after its ₹1 verification.'],
+    action: { label: 'Update bank account', href: '/business-profile/bank-accounts' },
+  },
+  {
+    reason: 'Account holder name mismatch',
+    explanation: 'The name on the bank account does not match your registered business name, so the bank rejected the payout.',
+    steps: ['Check the account holder name with your bank.', 'Raise a request to update the name, with a cancelled cheque.'],
+    action: { label: 'Raise a request', href: '/support' },
+  },
+]
 
 export type SettlementDetailTransaction = {
   id: string
@@ -120,6 +157,8 @@ export const settlementRows: SettlementRow[] = Array.from({ length: 120 }, (_, i
   const refundAmount = Math.round(deductionsTotal * 0.24)
   const recoveryAmount = Math.round(deductionsTotal * 0.1)
   const chargebackAmount = Math.max(deductionsTotal - mdrAmount - gstAmount - platformFees - refundAmount - recoveryAmount, 0)
+  // In-store rows are every other index: halved, so they cycle through every status.
+  const status: SettlementStatus = channel === 'online' ? 'Settled' : SETTLEMENT_STATUSES[(index / 2) % SETTLEMENT_STATUSES.length]!
   return {
     ...source,
     id: `set-${index + 1}`,
@@ -135,8 +174,7 @@ export const settlementRows: SettlementRow[] = Array.from({ length: 120 }, (_, i
     chargebackAmount,
     netAmount: grossAmount - deductionsTotal,
     transactionCount: source.transactionCount + cycle * 3 + (index % 7),
-    // In-store rows are every other index: halved, so they cycle through every status.
-    status: channel === 'online' ? 'Settled' : SETTLEMENT_STATUSES[(index / 2) % SETTLEMENT_STATUSES.length]!,
+    status,
     settlementType: SETTLEMENT_TYPES[index % SETTLEMENT_TYPES.length]!,
     paymentMethod: SETTLEMENT_PAYMENT_METHODS[index % SETTLEMENT_PAYMENT_METHODS.length]!,
     acquiringBank: SETTLEMENT_BANKS[index % SETTLEMENT_BANKS.length]!,
@@ -147,6 +185,9 @@ export const settlementRows: SettlementRow[] = Array.from({ length: 120 }, (_, i
     settlementCycle: channel === 'online' ? (index % 6 === 5 ? 'T+0' : index % 4 === 1 ? 'T+2' : 'T+1') : source.settlementCycle,
     weekendSettlementEnabled: channel === 'online' ? index % 4 === 1 : source.weekendSettlementEnabled,
     odsEnabled: channel === 'online' ? index % 6 === 5 : source.odsEnabled,
+    ...(status === 'Failed'
+      ? { rejection: { ...SETTLEMENT_REJECTIONS[Math.floor(index / 12) % SETTLEMENT_REJECTIONS.length]!, rejectedAt: `${source.settlementDatePrimary}, 11:42 AM` } }
+      : {}),
   }
 })
 
