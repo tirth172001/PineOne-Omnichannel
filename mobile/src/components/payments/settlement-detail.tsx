@@ -198,7 +198,8 @@ export function SettlementDetail({ settlement }: { settlement: SettlementRow }) 
           )}
         </Animated.View>
       )}
-      footer={
+      // A failed payout has no MPR to download.
+      footer={settlement.status === 'Failed' ? undefined : (
         <Button
           mode="contained"
           icon={APP_PAGE_LAYOUT ? undefined : 'download-simple'}
@@ -209,14 +210,14 @@ export function SettlementDetail({ settlement }: { settlement: SettlementRow }) 
           labelStyle={APP_PAGE_LAYOUT ? styles.appFooterLabel : undefined}>
           {APP_PAGE_LAYOUT ? 'Download MPR report' : 'Download MPR'}
         </Button>
-      }>
+      )}>
       {/* One card per segment, evenly spaced (same layout as Transaction details). */}
       <View style={styles.cards} onLayout={(event) => setCardsTop(event.nativeEvent.layout.y)}>
-        {/* A rejected payout: the bank's reason as a red banner above everything (Figma Pine one Settlements 1069:10678). */}
+        {/* A rejected payout: the bank's reason in the detail-page banner, styled like Dispute details' (Figma 7464:60127), with a red bank icon. */}
         {rejection ? (
-          <View style={[styles.rejectBanner, { backgroundColor: theme.colors.errorContainer }]} accessibilityRole="alert">
+          <View style={[styles.rejectBanner, { borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surface }]} accessibilityRole="alert">
             <Icon source="bank" size={16} color={theme.colors.error} />
-            <Text style={[styles.rejectText, { color: theme.colors.onErrorContainer }]}>{rejection.message}</Text>
+            <Text variant="bodyMedium" style={styles.flex}>{rejection.message}</Text>
           </View>
         ) : null}
         {APP_PAGE_LAYOUT ? <ActivityTimeline events={activity} carded /> : null}
@@ -306,8 +307,7 @@ const SEARCH_PADDING = 8;
 const SEARCH_INNER_RADIUS = concentric(Shape.max, SEARCH_PADDING);
 
 const styles = StyleSheet.create({
-  rejectBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: Shape.max, paddingHorizontal: 12, paddingVertical: 10 },
-  rejectText: { flex: 1, fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20 },
+  rejectBanner: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 12, borderWidth: 1, borderRadius: Shape.max },
   hero: { gap: 10, alignItems: 'center', paddingBottom: 8 },
   bankTile: { width: 36, height: 36, borderRadius: Shape.small, alignItems: 'center', justifyContent: 'center' },
   heroPills: { flexDirection: 'row', alignItems: 'center', gap: 8 },
