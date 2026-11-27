@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Button, FAB, IconButton, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Button, FAB, Icon, IconButton, Text, useTheme } from 'react-native-paper';
 
 import { Divider } from '@/components/shared/divider';
 import { SearchField } from '@/components/search-field';
@@ -10,7 +10,6 @@ import { BankLogo } from '@/components/shared/bank-logo';
 import { CopyableValue } from '@/components/shared/copyable-value';
 import { DetailRow, SECTION_CARD_INNER_RADIUS, SectionCard } from '@/components/shared/detail-rows';
 import { HelpCard } from '@/components/shared/help-card';
-import { IssueCard } from '@/components/shared/issue-card';
 import { CollapsingDetailScreen, DETAIL_FOOTER_BUTTON_RADIUS, type StatusGradientTone } from '@/components/shared/detail-screen';
 import { DayGroupedList, dayTotals, displayTimestamp, groupByDay, sortNewestFirst } from '@/components/shared/day-groups';
 import { DotStatusBadge } from '@/components/shared/status';
@@ -70,9 +69,6 @@ export function SettlementDetail({ settlement }: { settlement: SettlementRow }) 
     ...(settlement.status === 'Settled'
       ? [{ id: 'settled', title: 'Settled in account', timestamp: `${settlement.settlementDatePrimary}, ${settlement.settlementDateSecondary}`, tone: 'success' as const, details: [] }]
       : []),
-    ...(settlement.rejection
-      ? [{ id: 'rejected', title: `Payout rejected by ${settlement.bankName} bank`, timestamp: settlement.rejection.rejectedAt, tone: 'failed' as const, details: [] }]
-      : []),
   ];
   const rejection = settlement.rejection;
 
@@ -131,11 +127,11 @@ export function SettlementDetail({ settlement }: { settlement: SettlementRow }) 
       </View>
       <DimmedDecimalAmount value={formatInr(settlement.netAmount)} size="medium" />
       <View style={styles.heroPills}>
-        <DotStatusBadge label={rejection ? 'Rejected' : settlement.status} tone={settlementStatusTone(settlement.status)} />
+        <DotStatusBadge label={settlement.status} tone={settlementStatusTone(settlement.status)} />
         <CopyableValue variant="pill" value={settlement.utr} label={`UTR: ${settlement.utr}`} />
       </View>
       <Text variant="bodyMedium" style={[styles.meta, muted]}>
-        {rejection ? 'Not settled' : 'Settled to'}: {settlement.bankName} bank, {settlement.accountLabel}
+        {rejection ? 'Bank details' : 'Settled to'}: {settlement.bankName} bank, {settlement.accountLabel}
       </Text>
     </View>
   ) : (
@@ -203,27 +199,25 @@ export function SettlementDetail({ settlement }: { settlement: SettlementRow }) 
         </Animated.View>
       )}
       footer={
-        // A rejected payout's main action is its fix, in place of the report download.
         <Button
           mode="contained"
           icon={APP_PAGE_LAYOUT ? undefined : 'download-simple'}
-          onPress={rejection ? () => router.push(rejection.action.href) : () => toast('Downloading MPR...')}
-          accessibilityLabel={rejection ? rejection.action.label : 'Download MPR (merchant payment report)'}
+          onPress={() => toast('Downloading MPR...')}
+          accessibilityLabel="Download MPR (merchant payment report)"
           style={styles.footerButton}
           contentStyle={APP_PAGE_LAYOUT ? styles.appFooterContent : undefined}
           labelStyle={APP_PAGE_LAYOUT ? styles.appFooterLabel : undefined}>
-          {rejection ? rejection.action.label : APP_PAGE_LAYOUT ? 'Download MPR report' : 'Download MPR'}
+          {APP_PAGE_LAYOUT ? 'Download MPR report' : 'Download MPR'}
         </Button>
       }>
       {/* One card per segment, evenly spaced (same layout as Transaction details). */}
       <View style={styles.cards} onLayout={(event) => setCardsTop(event.nativeEvent.layout.y)}>
+        {/* A rejected payout: the bank's reason as a red banner above everything (Figma Pine one Settlements 1069:10678). */}
         {rejection ? (
-          <IssueCard
-            label="Payout rejected"
-            title={rejection.reason}
-            body={`${settlement.bankName} bank, ${settlement.accountLabel}. ${rejection.explanation}`}
-            steps={rejection.steps}
-          />
+          <View style={[styles.rejectBanner, { backgroundColor: theme.colors.errorContainer }]} accessibilityRole="alert">
+            <Icon source="bank" size={16} color={theme.colors.error} />
+            <Text style={[styles.rejectText, { color: theme.colors.onErrorContainer }]}>{rejection.message}</Text>
+          </View>
         ) : null}
         {APP_PAGE_LAYOUT ? <ActivityTimeline events={activity} carded /> : null}
         <SectionCard
@@ -312,6 +306,8 @@ const SEARCH_PADDING = 8;
 const SEARCH_INNER_RADIUS = concentric(Shape.max, SEARCH_PADDING);
 
 const styles = StyleSheet.create({
+  rejectBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: Shape.max, paddingHorizontal: 12, paddingVertical: 10 },
+  rejectText: { flex: 1, fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20 },
   hero: { gap: 10, alignItems: 'center', paddingBottom: 8 },
   bankTile: { width: 36, height: 36, borderRadius: Shape.small, alignItems: 'center', justifyContent: 'center' },
   heroPills: { flexDirection: 'row', alignItems: 'center', gap: 8 },

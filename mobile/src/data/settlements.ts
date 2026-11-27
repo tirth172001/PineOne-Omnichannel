@@ -44,43 +44,18 @@ export type SettlementRow = {
   weekendSettlementEnabled: boolean
   odsEnabled: boolean
   odsCutoff: string
-  /** Rejected payouts (status Failed): why the bank returned the money, and the fix. */
+  /** Rejected payouts (status Failed): why the bank returned the money. */
   rejection?: SettlementRejection
 }
 
-/** A payout the merchant's bank returned (NEFT/IMPS return reason), with what to do. */
-export type SettlementRejection = {
-  reason: string
-  explanation: string
-  steps: string[]
-  rejectedAt: string
-  action: { label: string; href: '/business-profile/bank-accounts' | '/support' }
-}
+/** A payout the bank returned: the reason, as one line for the banner on the settlement (Figma Pine one Settlements 1069:10678). */
+export type SettlementRejection = { message: string }
 
-/** Return reasons banks send back, in the merchant's words. The first rejected batch gets the first. */
-const SETTLEMENT_REJECTIONS: Omit<SettlementRejection, 'rejectedAt'>[] = [
-  {
-    reason: 'Bank account not active',
-    explanation: 'Your bank returned this payout because the account is inactive (dormant): no customer-led transaction for 2 years. Your money is safe with Pine Labs.',
-    steps: [
-      'Reactivate the account: visit your branch with your KYC documents.',
-      'Or add another active bank account for settlements.',
-      'We pay this amount again within 24 hours of the fix.',
-    ],
-    action: { label: 'Update bank account', href: '/business-profile/bank-accounts' },
-  },
-  {
-    reason: 'Bank account closed',
-    explanation: 'Your bank returned this payout because the account has been closed. Your money is safe with Pine Labs.',
-    steps: ['Add an active bank account for settlements.', 'We pay the held amount to the new account after its ₹1 verification.'],
-    action: { label: 'Update bank account', href: '/business-profile/bank-accounts' },
-  },
-  {
-    reason: 'Account holder name mismatch',
-    explanation: 'The name on the bank account does not match your registered business name, so the bank rejected the payout.',
-    steps: ['Check the account holder name with your bank.', 'Raise a request to update the name, with a cancelled cheque.'],
-    action: { label: 'Raise a request', href: '/support' },
-  },
+/** Return reasons in the merchant's words. The first rejected batch gets the first. */
+const SETTLEMENT_REJECTIONS: SettlementRejection[] = [
+  { message: 'Your bank account is not active. Please complete your KYC at your bank to reactivate it.' },
+  { message: 'Your bank account is closed. Please add an active bank account for settlements.' },
+  { message: 'The account holder name does not match your business name. Please update it with your bank.' },
 ]
 
 export type SettlementDetailTransaction = {
@@ -186,7 +161,7 @@ export const settlementRows: SettlementRow[] = Array.from({ length: 120 }, (_, i
     weekendSettlementEnabled: channel === 'online' ? index % 4 === 1 : source.weekendSettlementEnabled,
     odsEnabled: channel === 'online' ? index % 6 === 5 : source.odsEnabled,
     ...(status === 'Failed'
-      ? { rejection: { ...SETTLEMENT_REJECTIONS[Math.floor(index / 12) % SETTLEMENT_REJECTIONS.length]!, rejectedAt: `${source.settlementDatePrimary}, 11:42 AM` } }
+      ? { rejection: SETTLEMENT_REJECTIONS[Math.floor(index / 12) % SETTLEMENT_REJECTIONS.length]! }
       : {}),
   }
 })
