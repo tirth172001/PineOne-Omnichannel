@@ -1,0 +1,576 @@
+{
+  "version": "1.0",
+  "source": "Section 1.pdf",
+  "policy": {
+    "classify_upfront": true,
+    "llm_only_after_category_confirmation": true,
+    "llm_required_fields": ["device_id", "category", "issue_slug"]
+  },
+  "root": "classify_issue",
+  "nodes": {
+    "classify_issue": {
+      "type": "choice",
+      "prompt": "What do you need help with?",
+      "options": [
+        { "label": "SIM / WiFi / Internet", "next": "connectivity_root" },
+        { "label": "Device / Hardware", "next": "device_hardware_root" },
+        { "label": "Payments", "next": "payments_root" },
+        { "label": "UPI", "next": "upi_root" },
+        { "label": "Settlements", "next": "settlements_root" },
+        { "label": "Reports", "next": "reports_root" },
+        { "label": "Account & Access", "next": "account_access_root" },
+        { "label": "Training", "next": "training_root" },
+        { "label": "Pine Checkout", "next": "pine_checkout_root" }
+      ]
+    },
+
+    "connectivity_root": {
+      "type": "group",
+      "category": "connectivity",
+      "issue_slug": "connectivity_issue",
+      "requires_device_context": true,
+      "children": [
+        "connectivity_check",
+        "gprs_network_issue",
+        "sim_lock_issue"
+      ]
+    },
+
+    "connectivity_check": {
+      "type": "flow",
+      "title": "Run Connectivity Check",
+      "actions": [
+        "run_connectivity_check"
+      ],
+      "outcomes": {
+        "success": {
+          "next": "resolved_connectivity",
+          "message": "Connectivity check passed."
+        },
+        "failed": {
+          "next": "connectivity_recovery_steps",
+          "message": "Connectivity check failed."
+        },
+        "unreachable": {
+          "next": "connectivity_recovery_steps",
+          "message": "Device is unreachable."
+        }
+      }
+    },
+
+    "connectivity_recovery_steps": {
+      "type": "steps",
+      "title": "Connectivity Recovery",
+      "steps": [
+        "Open device settings",
+        "Reconnect to the network",
+        "Retry the internet function"
+      ],
+      "next": "connectivity_escalation_check"
+    },
+
+    "connectivity_escalation_check": {
+      "type": "decision",
+      "question": "Did the issue persist after reconnecting?",
+      "yes": "raise_connectivity_request",
+      "no": "resolved_connectivity"
+    },
+
+    "gprs_network_issue": {
+      "type": "flow",
+      "category": "connectivity",
+      "issue_slug": "gprs_network_issue",
+      "title": "GPRS / Network Issues",
+      "device_check_required": true,
+      "actions": [
+        "open_payments_app_menu_set_connection",
+        "set_connection_priority_to_gprs",
+        "submit_activate_connection"
+      ],
+      "config": {
+        "ip": "180.179.219.225",
+        "port": 8094,
+        "apn": {
+          "Airtel": "airteliot.com",
+          "VI": "apn.pinelabs",
+          "Jio": "jio.net"
+        },
+        "credentials": {
+          "user": "PINE1234",
+          "pass": "PINE4321"
+        },
+        "timeout_seconds": [60, 120]
+      },
+      "fallback": "raise_connectivity_request"
+    },
+
+    "sim_lock_issue": {
+      "type": "flow",
+      "category": "connectivity",
+      "issue_slug": "no_sim_or_sim_lock",
+      "title": "No SIM / SIM Lock on PoS",
+      "steps": [
+        "Restart the PoS machine",
+        "Try a test transaction"
+      ],
+      "fallback": "raise_terminal_issue_request"
+    },
+
+    "device_hardware_root": {
+      "type": "group",
+      "category": "device_hardware",
+      "issue_slug": "device_or_hardware_issue",
+      "children": [
+        "alert_tampered_error",
+        "invalid_batch_error",
+        "batch_locked_error",
+        "blank_display",
+        "terminal_restarting",
+        "not_responding",
+        "paper_roll_issue",
+        "battery_charger_issue"
+      ]
+    },
+
+    "alert_tampered_error": {
+      "type": "steps",
+      "category": "device_hardware",
+      "issue_slug": "alert_tampered_error",
+      "steps": [
+        "Go to Support",
+        "Open Terminal Issues",
+        "Raise a Request",
+        "Submit"
+      ],
+      "fallback": "raise_terminal_issue_request"
+    },
+
+    "invalid_batch_error": {
+      "type": "steps",
+      "category": "device_hardware",
+      "issue_slug": "invalid_batch_roc_iso_packet",
+      "device_check_required": true,
+      "steps": [
+        "Android: Payments app -> Menu -> Activate -> Settle Batch -> Test transaction",
+        "Non-Android: User Menu -> Activate -> Settle Batch -> Test transaction"
+      ],
+      "fallback": "raise_terminal_issue_request"
+    },
+
+    "batch_locked_error": {
+      "type": "steps",
+      "category": "device_hardware",
+      "issue_slug": "batch_locked_error",
+      "device_check_required": true,
+      "steps": [
+        "Restart PoS",
+        "Activate and settle the batch",
+        "Run a test transaction"
+      ],
+      "fallback": "raise_terminal_support_request"
+    },
+
+    "blank_display": {
+      "type": "steps",
+      "category": "device_hardware",
+      "issue_slug": "pos_display_blank",
+      "device_check_required": true,
+      "steps": [
+        "Attempt manual restart via power button"
+      ],
+      "fallback": "raise_terminal_issue_request"
+    },
+
+    "terminal_restarting": {
+      "type": "steps",
+      "category": "device_hardware",
+      "issue_slug": "terminal_restarting_during_txns",
+      "device_check_required": true,
+      "steps": [
+        "Manually restart via power button",
+        "Wait for full boot",
+        "Run a test transaction"
+      ],
+      "fallback": "raise_request"
+    },
+
+    "not_responding": {
+      "type": "steps",
+      "category": "device_hardware",
+      "issue_slug": "pos_not_responding",
+      "device_check_required": true,
+      "steps": [
+        "Restart machine",
+        "Settle batch",
+        "Check with test transaction"
+      ],
+      "fallback": "raise_terminal_issue_request"
+    },
+
+    "paper_roll_issue": {
+      "type": "steps",
+      "category": "hardware",
+      "issue_slug": "paper_roll_not_printing",
+      "steps": [
+        "Clean printer interior with dry cloth",
+        "Re-insert roll with shiny side up",
+        "Test print"
+      ],
+      "fallback": "raise_terminal_issue_request"
+    },
+
+    "battery_charger_issue": {
+      "type": "steps",
+      "category": "hardware",
+      "issue_slug": "battery_or_charger_issue",
+      "steps": [
+        "Charge with Pine Labs charger for 4-5 hours",
+        "Try a different socket or charger"
+      ],
+      "fallback": "raise_terminal_issue_request"
+    },
+
+    "payments_root": {
+      "type": "group",
+      "category": "payments",
+      "issue_slug": "payments_issue",
+      "children": [
+        "failed_transaction",
+        "pending_transaction",
+        "session_expired_transaction",
+        "payment_not_through"
+      ]
+    },
+
+    "failed_transaction": {
+      "type": "steps",
+      "category": "payments",
+      "issue_slug": "failed_transaction",
+      "device_check_required": true,
+      "steps": [
+        "Check device connectivity",
+        "Ask customer to retry with the same or a different method"
+      ],
+      "fallback": "raise_payment_issue_request"
+    },
+
+    "pending_transaction": {
+      "type": "status_check",
+      "category": "payments",
+      "issue_slug": "pending_transaction_get_status",
+      "device_check_required": true,
+      "device_specific_actions": {
+        "MINI Pro": [
+          "Long press green",
+          "Check Status"
+        ],
+        "ICT/IWL": [
+          "User Menu",
+          "UPI",
+          "Get Status",
+          "Invoice"
+        ],
+        "PAX": [
+          "Payments",
+          "UPI",
+          "Get Status",
+          "Billing details"
+        ]
+      },
+      "fallback": "ask_customer_to_retry"
+    },
+
+    "session_expired_transaction": {
+      "type": "steps",
+      "category": "payments",
+      "issue_slug": "session_expired_transaction",
+      "device_check_required": true,
+      "steps": [
+        "Check device connectivity",
+        "Ask customer to retry with the same or a different method"
+      ],
+      "fallback": "raise_payment_issue_request"
+    },
+
+    "payment_not_through": {
+      "type": "steps",
+      "category": "payments",
+      "issue_slug": "payment_not_through_customer_not_charged",
+      "steps": [
+        "Ask customer to retry"
+      ],
+      "fallback": "run_connectivity_check"
+    },
+
+    "upi_root": {
+      "type": "group",
+      "category": "upi",
+      "issue_slug": "upi_issue",
+      "children": [
+        "pending_upi_status",
+        "upi_transaction_failed",
+        "accept_upi_static_qr"
+      ]
+    },
+
+    "pending_upi_status": {
+      "type": "status_check",
+      "category": "upi",
+      "issue_slug": "pending_upi_get_status",
+      "device_specific_actions": {
+        "MINI Pro": [
+          "Long press green",
+          "Check Status"
+        ],
+        "ICT/IWL": [
+          "User Menu",
+          "UPI",
+          "Get Status",
+          "Invoice"
+        ],
+        "PAX": [
+          "Payments",
+          "UPI",
+          "Get Status",
+          "Billing details"
+        ]
+      },
+      "fallback": "resolve_or_retry"
+    },
+
+    "upi_transaction_failed": {
+      "type": "steps",
+      "category": "upi",
+      "issue_slug": "upi_transaction_failed",
+      "device_check_required": true,
+      "steps": [
+        "Confirm payment was not made",
+        "Check connectivity",
+        "Ask customer to retry"
+      ],
+      "fallback": "ask_customer_to_retry"
+    },
+
+    "accept_upi_static_qr": {
+      "type": "flow",
+      "category": "upi",
+      "issue_slug": "accept_upi_static_qr",
+      "actions": [
+        "accept_upi_via_static_qr"
+      ],
+      "fallback": "resolve_or_retry"
+    },
+
+    "settlements_root": {
+      "type": "group",
+      "category": "settlements",
+      "issue_slug": "settlements_issue",
+      "children": [
+        "settlement_not_received",
+        "do_i_need_to_settle_batch",
+        "check_mdr_deductions"
+      ]
+    },
+
+    "settlement_not_received": {
+      "type": "steps",
+      "category": "settlements",
+      "issue_slug": "settlement_not_received",
+      "steps": [
+        "Check whether batch was settled before cutoff",
+        "Open Pine Labs One -> Payments -> Settlement -> View All"
+      ],
+      "fallback": "raise_settlement_ticket"
+    },
+
+    "do_i_need_to_settle_batch": {
+      "type": "information",
+      "category": "settlements",
+      "issue_slug": "settle_batch_required",
+      "response": "Yes, settle at end of day.",
+      "note": "Failing within 24 hours may cause late charges from the acquiring bank."
+    },
+
+    "check_mdr_deductions": {
+      "type": "steps",
+      "category": "settlements",
+      "issue_slug": "check_mdr_charges_or_deductions",
+      "steps": [
+        "Open Web Portal -> Payments -> Settlement -> View All Settlements",
+        "Select settlement",
+        "View Deductions"
+      ],
+      "fallback": "raise_settlement_ticket"
+    },
+
+    "reports_root": {
+      "type": "group",
+      "category": "reports",
+      "issue_slug": "reports_issue",
+      "children": [
+        "transaction_data_beyond_6_months",
+        "generate_mpr_report",
+        "what_is_mpr"
+      ]
+    },
+
+    "transaction_data_beyond_6_months": {
+      "type": "navigation",
+      "category": "reports",
+      "issue_slug": "transaction_data_beyond_6_months",
+      "path": "Reports -> Transaction Detail Reports",
+      "constraints": {
+        "max_date_range_years": 2
+      }
+    },
+
+    "generate_mpr_report": {
+      "type": "navigation",
+      "category": "reports",
+      "issue_slug": "generate_mpr_report",
+      "path": "Reports -> Settlements Report -> MPR Report",
+      "actions": [
+        "select_date_range",
+        "generate_report"
+      ]
+    },
+
+    "what_is_mpr": {
+      "type": "information",
+      "category": "reports",
+      "issue_slug": "what_is_mpr",
+      "response": "Merchant Payout Report showing payout amount, transaction date, MDR charges, and fund transfer date.",
+      "eligibility": "Only aggregator merchants are eligible."
+    },
+
+    "account_access_root": {
+      "type": "group",
+      "category": "account_access",
+      "issue_slug": "account_access_issue",
+      "children": [
+        "default_pos_credentials",
+        "request_device_training"
+      ]
+    },
+
+    "default_pos_credentials": {
+      "type": "information",
+      "category": "account_access",
+      "issue_slug": "pos_user_id_password",
+      "response": "Use 1234 as both user ID and password."
+    },
+
+    "request_device_training": {
+      "type": "navigation",
+      "category": "account_access",
+      "issue_slug": "request_device_training",
+      "path": "Support -> Training Requests -> Device Training -> Select Store -> Submit"
+    },
+
+    "training_root": {
+      "type": "navigation",
+      "category": "training",
+      "issue_slug": "training_request",
+      "path": "Support -> Training Requests -> Device Training -> Select Store -> Submit"
+    },
+
+    "pine_checkout_root": {
+      "type": "group",
+      "category": "pine_checkout",
+      "issue_slug": "pine_checkout_issue",
+      "children": [
+        "checkout_failed_transaction",
+        "checkout_pending_transaction",
+        "checkout_session_expired",
+        "checkout_cancel_void"
+      ]
+    },
+
+    "checkout_failed_transaction": {
+      "type": "steps",
+      "category": "pine_checkout",
+      "issue_slug": "failed_transaction",
+      "steps": [
+        "Ask customer to retry",
+        "Check internet if failures repeat"
+      ],
+      "fallback": "checkout_status_lookup"
+    },
+
+    "checkout_pending_transaction": {
+      "type": "status_lookup",
+      "category": "pine_checkout",
+      "issue_slug": "pending_transaction",
+      "actions": [
+        "Payments section in dashboard",
+        "Locate transaction",
+        "Get Status"
+      ]
+    },
+
+    "checkout_session_expired": {
+      "type": "steps",
+      "category": "pine_checkout",
+      "issue_slug": "session_expired",
+      "steps": [
+        "Ask customer to retry"
+      ],
+      "fallback": "checkout_status_lookup"
+    },
+
+    "checkout_cancel_void": {
+      "type": "navigation",
+      "category": "pine_checkout",
+      "issue_slug": "cancel_or_void_transaction",
+      "path": "Payments -> Transactions -> Select transaction -> Void"
+    },
+
+    "raise_connectivity_request": {
+      "type": "escalation",
+      "category": "connectivity",
+      "queue": "Terminal Issues / Network Specialist",
+      "action": "raise_request"
+    },
+
+    "raise_terminal_issue_request": {
+      "type": "escalation",
+      "category": "device_hardware",
+      "queue": "Terminal Issues",
+      "action": "raise_request"
+    },
+
+    "raise_terminal_support_request": {
+      "type": "escalation",
+      "category": "device_hardware",
+      "queue": "Terminal Support",
+      "action": "raise_request"
+    },
+
+    "raise_payment_issue_request": {
+      "type": "escalation",
+      "category": "payments",
+      "queue": "Payments Support",
+      "action": "raise_request"
+    },
+
+    "raise_settlement_ticket": {
+      "type": "escalation",
+      "category": "settlements",
+      "queue": "Settlements Support",
+      "action": "raise_request"
+    },
+
+    "resolve_or_retry": {
+      "type": "terminal",
+      "status": "resolved_or_retry",
+      "actions": [
+        "ask_customer_to_retry"
+      ]
+    },
+
+    "resolved_connectivity": {
+      "type": "terminal",
+      "status": "resolved"
+    }
+  }
+}

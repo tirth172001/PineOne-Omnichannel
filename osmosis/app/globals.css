@@ -1,0 +1,788 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-heading: var(--font-heading);
+  --font-serif: var(--font-serif);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-payout-surface: var(--payout-surface);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-xs: var(--radius-xs);
+  --radius-2xl: var(--radius-2xl);
+  --radius-3xl: var(--radius-3xl);
+  --radius-4xl: var(--radius-4xl);
+  --text-base: var(--text-base);
+  --text-base--line-height: var(--text-base--line-height);
+  --text-sm: var(--text-sm);
+  --text-sm--line-height: var(--text-sm--line-height);
+  --text-lg: var(--text-lg);
+  --text-lg--line-height: var(--text-lg--line-height);
+  --text-xs: var(--text-xs);
+  --text-xs--line-height: var(--text-xs--line-height);
+  --text-xl: var(--text-xl);
+  --text-xl--line-height: var(--text-xl--line-height);
+  --text-2xl: var(--text-2xl);
+  --text-2xl--line-height: var(--text-2xl--line-height);
+  --text-4xl: var(--text-4xl);
+  --text-4xl--line-height: var(--text-4xl--line-height);
+  --text-3xl: var(--text-3xl);
+  --text-3xl--line-height: var(--text-3xl--line-height);
+  --text-5xl: var(--text-5xl);
+  --text-5xl--line-height: var(--text-5xl--line-height);
+  --text-6xl: var(--text-6xl);
+  --text-6xl--line-height: var(--text-6xl--line-height);
+  --text-7xl: var(--text-7xl);
+  --text-7xl--line-height: var(--text-7xl--line-height);
+  --text-8xl: var(--text-8xl);
+  --text-8xl--line-height: var(--text-8xl--line-height);
+  --text-9xl: var(--text-9xl);
+  --text-9xl--line-height: var(--text-9xl--line-height);
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+  --container-3xs: var(--container-3xs);
+  --container-2xs: var(--container-2xs);
+  --container-xs: var(--container-xs);
+  --container-sm: var(--container-sm);
+  --container-md: var(--container-md);
+  --container-lg: var(--container-lg);
+  --container-xl: var(--container-xl);
+  --container-2xl: var(--container-2xl);
+  --container-3xl: var(--container-3xl);
+  --container-4xl: var(--container-4xl);
+  --container-5xl: var(--container-5xl);
+  --container-6xl: var(--container-6xl);
+  --container-7xl: var(--container-7xl);
+  --font-weight-thin: var(--font-weight-thin);
+  --font-weight-extralight: var(--font-weight-extralight);
+  --font-weight-light: var(--font-weight-light);
+  --font-weight-normal: var(--font-weight-normal);
+  --font-weight-medium: var(--font-weight-medium);
+  --font-weight-semibold: var(--font-weight-semibold);
+  --font-weight-bold: var(--font-weight-bold);
+  --font-weight-extrabold: var(--font-weight-extrabold);
+  --font-weight-black: var(--font-weight-black);
+  --blur-xs: var(--blur-xs);
+  --blur-sm: var(--blur-sm);
+  --blur-md: var(--blur-md);
+  --blur-lg: var(--blur-lg);
+  --blur-xl: var(--blur-xl);
+  --blur-2xl: var(--blur-2xl);
+  --blur-3xl: var(--blur-3xl);
+  --shadow-2xs: var(--shadow-2xs);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-2xl: var(--shadow-2xl);
+  --drop-shadow-xs: var(--drop-shadow-xs);
+  --drop-shadow-sm: var(--drop-shadow-sm);
+  --drop-shadow-md: var(--drop-shadow-md);
+  --drop-shadow-lg: var(--drop-shadow-lg);
+  --drop-shadow-xl: var(--drop-shadow-xl);
+  --drop-shadow-2xl: var(--drop-shadow-2xl);
+  --inset-shadow-2xs: var(--inset-shadow-2xs);
+  --inset-shadow-xs: var(--inset-shadow-xs);
+  --inset-shadow-sm: var(--inset-shadow-sm);
+}
+
+:root {
+  color-scheme: light;
+  --primary: oklch(0.423 0.072 193.5); /* Pine Labs teal #005A59 */
+  --accent: oklch(0.966 0.005 106.498);
+  --background: oklch(0.978 0.003 106.5);
+  --border: oklch(0.93 0.007 106.529);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.153 0.006 107.118);
+  --destructive: oklch(0.577 0.215 27.325);
+  --destructive-foreground: oklch(0.971 0.013 17.38);
+  --accent-foreground: oklch(0.228 0.013 107.388);
+  --foreground: oklch(0.153 0.006 107.118);
+  --input: oklch(0.93 0.007 106.529);
+  --muted: oklch(0.966 0.005 106.498);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.153 0.006 107.118);
+  --primary-foreground: oklch(0.988 0.003 106.448);
+  --ring: oklch(0.737 0.021 106.906);
+  --secondary: oklch(0.966 0.08 118.4); /* tint of Pine Labs lime #BBF500 */
+  --secondary-foreground: oklch(0.228 0.013 107.388);
+  --muted-foreground: oklch(0.58 0.031 107.327);
+  --chart-1: oklch(0.553 0.174 38.402);
+  --chart-2: oklch(0.514 0.198 16.935);
+  --chart-3: oklch(0.518 0.226 323.949);
+  --chart-4: oklch(0.511 0.086 186.391);
+  --chart-5: oklch(0.457 0.215 277.023);
+  --sidebar: oklch(0.988 0.003 106.448);
+  --sidebar-foreground: oklch(0.153 0.006 107.118);
+  --sidebar-primary: oklch(0.228 0.013 107.388);
+  --sidebar-primary-foreground: oklch(0.988 0.003 106.448);
+  --sidebar-accent: oklch(0.966 0.005 106.498);
+  --sidebar-accent-foreground: oklch(0.228 0.013 107.388);
+  --sidebar-border: oklch(0.93 0.007 106.529);
+  --sidebar-ring: oklch(0.737 0.021 106.906);
+  --payout-surface: oklch(0.968 0.01 216.5);
+  --font-sans: "Inter", sans-serif;
+  --font-serif: "Sentient", serif;
+  --font-mono: "Geist Mono", monospace;
+  --radius-sm: 0.375rem;
+  --radius-xs: 0.25rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.75rem;
+  --radius-md: 0.5rem;
+  --radius-2xl: 1.125rem;
+  --radius-3xl: 1.625rem;
+  --radius-4xl: 2rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.43;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.56;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.33;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.4;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.33;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 1.11;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 1.2;
+  --text-5xl: 3rem;
+  --text-5xl--line-height: 1;
+  --text-6xl: 3.75rem;
+  --text-6xl--line-height: 1;
+  --text-7xl: 4.5rem;
+  --text-7xl--line-height: 1;
+  --text-8xl: 6rem;
+  --text-8xl--line-height: 1;
+  --text-9xl: 8rem;
+  --text-9xl--line-height: 1;
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+  --container-3xs: 16rem;
+  --container-2xs: 18rem;
+  --container-xs: 20rem;
+  --container-sm: 24rem;
+  --container-md: 28rem;
+  --container-lg: 32rem;
+  --container-xl: 36rem;
+  --container-2xl: 42rem;
+  --container-3xl: 48rem;
+  --container-4xl: 56rem;
+  --container-5xl: 64rem;
+  --container-6xl: 72rem;
+  --container-7xl: 80rem;
+  --font-weight-thin: 100;
+  --font-weight-extralight: 200;
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+  --font-weight-black: 900;
+  --blur-xs: 4px;
+  --blur-sm: 8px;
+  --blur-md: 12px;
+  --blur-lg: 16px;
+  --blur-xl: 24px;
+  --blur-2xl: 40px;
+  --blur-3xl: 64px;
+  --shadow-2xs: 0 1px 0 0 oklch(0.228 0.013 107.388 / 0.05);
+  --shadow-xs: 0 1px 2px 0 oklch(0.228 0.013 107.388 / 0.05);
+  --shadow-sm:
+    0 1px 3px 0 oklch(0.228 0.013 107.388 / 0.1),
+    0 1px 2px -1px oklch(0.228 0.013 107.388 / 0.1);
+  --shadow-md:
+    0 4px 6px -1px oklch(0.228 0.013 107.388 / 0.1),
+    0 2px 4px -2px oklch(0.228 0.013 107.388 / 0.1);
+  --shadow-lg:
+    0 10px 15px -3px oklch(0.228 0.013 107.388 / 0.1),
+    0 4px 6px -4px oklch(0.228 0.013 107.388 / 0.1);
+  --shadow-xl:
+    0 20px 25px -5px oklch(0.228 0.013 107.388 / 0.1),
+    0 8px 10px -6px oklch(0.228 0.013 107.388 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px oklch(0.228 0.013 107.388 / 0.25);
+  --drop-shadow-xs: 0 1px 1px 0 oklch(0 0 0 / 0.05);
+  --drop-shadow-sm: 0 1px 2px 0 oklch(0 0 0 / 0.15);
+  --drop-shadow-md: 0 3px 3px 0 oklch(0 0 0 / 0.12);
+  --drop-shadow-lg: 0 4px 4px 0 oklch(0 0 0 / 0.15);
+  --drop-shadow-xl: 0 9px 7px 0 oklch(0 0 0 / 0.1);
+  --drop-shadow-2xl: 0 25px 25px 0 oklch(0 0 0 / 0.15);
+  --inset-shadow-2xs: inset 0 1px 0 0 oklch(0 0 0 / 0.05);
+  --inset-shadow-xs: inset 0 1px 1px 0 oklch(0 0 0 / 0.05);
+  --inset-shadow-sm: inset 0 2px 4px 0 oklch(0 0 0 / 0.05);
+}
+
+.dark {
+  color-scheme: dark;
+  --primary: oklch(0.897 0.226 125.1); /* Pine Labs lime #BBF500 */
+  --accent-foreground: oklch(0.988 0.003 106.448);
+  --background: oklch(0.145 0.006 107.118);
+  --border: oklch(1 0 0 / 0.1);
+  --card: oklch(0.228 0.013 107.388);
+  --accent: oklch(0.394 0.023 107.399);
+  --card-foreground: oklch(0.988 0.003 106.448);
+  --destructive: oklch(0.711 0.166 22.216);
+  --destructive-foreground: oklch(0.971 0.013 17.38);
+  --foreground: oklch(0.988 0.003 106.448);
+  --input: oklch(1 0 0 / 0.15);
+  --muted: oklch(0.286 0.016 107.36);
+  --popover: oklch(0.286 0.016 107.36);
+  --popover-foreground: oklch(0.988 0.003 106.448);
+  --primary-foreground: oklch(0.228 0.013 107.388);
+  --ring: oklch(0.58 0.031 107.327);
+  --secondary: oklch(0.423 0.072 193.5); /* Pine Labs teal #005A59 */
+  --secondary-foreground: oklch(0.988 0.003 106.448);
+  --muted-foreground: oklch(0.737 0.021 106.906);
+  --chart-1: oklch(0.705 0.187 47.604);
+  --chart-2: oklch(0.645 0.215 16.439);
+  --chart-3: oklch(0.667 0.259 322.15);
+  --chart-4: oklch(0.704 0.123 182.503);
+  --chart-5: oklch(0.585 0.204 277.117);
+  --sidebar: oklch(0.228 0.013 107.388);
+  --sidebar-foreground: oklch(0.988 0.003 106.448);
+  --sidebar-primary: oklch(0.394 0.023 107.399);
+  --sidebar-primary-foreground: oklch(0.988 0.003 106.448);
+  --sidebar-accent: oklch(0.286 0.016 107.36);
+  --sidebar-accent-foreground: oklch(0.988 0.003 106.448);
+  --sidebar-border: oklch(1 0 0 / 0.1);
+  --sidebar-ring: oklch(0.466 0.025 107.329);
+  --payout-surface: oklch(0.315 0.025 230.5);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  html {
+    @apply font-sans;
+  }
+
+  html.lang-hi {
+    --font-sans: var(--font-devanagari);
+  }
+
+  html.lang-hi,
+  html.lang-hi body {
+    font-family: var(--font-devanagari), sans-serif;
+  }
+
+  html.lang-hi .heading-xl,
+  html.lang-hi .heading-lg,
+  html.lang-hi .heading-md,
+  html.lang-hi .heading-sm {
+    font-family: var(--font-devanagari), sans-serif;
+    letter-spacing: 0;
+  }
+
+  .heading-xl {
+    font-family: var(--font-heading), sans-serif;
+    font-size: 3.75rem;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: -0.09375rem;
+  }
+
+  .heading-lg {
+    font-family: var(--font-heading), sans-serif;
+    font-size: 3rem;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: -0.075rem;
+  }
+
+  .heading-md {
+    font-family: var(--font-heading), sans-serif;
+    font-size: 2.25rem;
+    line-height: 1.11;
+    font-weight: 600;
+    letter-spacing: -0.05625rem;
+  }
+
+  .heading-sm {
+    font-family: var(--font-heading), sans-serif;
+    font-size: 1.5rem;
+    line-height: 1.33;
+    font-weight: 600;
+    letter-spacing: -0.0375rem;
+  }
+
+  .container-padding-x {
+    padding-inline: 1.5rem;
+  }
+
+  .section-padding-y {
+    padding-block: 6rem;
+  }
+
+  .section-title-gap-xl {
+    gap: 1.5rem;
+  }
+
+  .section-title-gap-lg {
+    gap: 1.25rem;
+  }
+
+  .section-title-gap-md {
+    gap: 1.25rem;
+  }
+
+  .section-title-gap-sm {
+    gap: 1rem;
+  }
+}
+
+@media screen and (max-width: 80rem) {
+  .heading-xl {
+    font-size: 3rem;
+    line-height: 1;
+    letter-spacing: -0.075rem;
+  }
+
+  .heading-lg {
+    font-size: 2.25rem;
+    line-height: 1.11;
+    letter-spacing: -0.05625rem;
+  }
+
+  .heading-md {
+    font-size: 1.875rem;
+    line-height: 1.2;
+    letter-spacing: -0.04688rem;
+  }
+
+  .heading-sm {
+    font-size: 1.25rem;
+    line-height: 1.4;
+    letter-spacing: -0.03125rem;
+  }
+
+  .container-padding-x {
+    padding-inline: 1rem;
+  }
+
+  .section-padding-y {
+    padding-block: 4rem;
+  }
+
+  .section-title-gap-xl {
+    gap: 1.25rem;
+  }
+
+  .section-title-gap-lg {
+    gap: 1rem;
+  }
+
+  .section-title-gap-md {
+    gap: 1rem;
+  }
+
+  .section-title-gap-sm {
+    gap: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-transitioning *,
+  html.theme-transitioning *::before,
+  html.theme-transitioning *::after {
+    transition:
+      background-color 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      fill 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      stroke 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes overview-card-asset-hover {
+    0% {
+      transform: translate3d(0, 20px, 0);
+    }
+
+    38% {
+      transform: translate3d(0, 40px, 0);
+    }
+
+    100% {
+      transform: translate3d(-16px, 6px, 0);
+    }
+  }
+
+  .overview-card-top:hover .overview-card-asset {
+    animation: overview-card-asset-hover 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform;
+  }
+}
+
+@media (min-width: 64rem) {
+  html[data-guide-open="true"] main {
+    padding-right: 500px;
+    transition: padding-right 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (min-width: 80rem) {
+  html[data-guide-open="true"] main {
+    padding-right: 540px;
+  }
+}
+
+/* Ask Guide: a green gradient sweeps across the button twice as the page
+   loads, then the button settles back to neutral. */
+.guide-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgb(137 237 15 / 0.45) 45%,
+    rgb(187 245 0 / 0.55) 50%,
+    rgb(54 83 20 / 0.2) 58%,
+    transparent 70%
+  );
+  background-size: 250% 100%;
+  background-position: 130% 0;
+  opacity: 0;
+  animation: guide-shimmer 1.4s cubic-bezier(0.4, 0, 0.2, 1) 0.5s 2;
+}
+
+@keyframes guide-shimmer {
+  0% {
+    background-position: 130% 0;
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    background-position: -30% 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-shimmer::after {
+    animation: none;
+  }
+}
+
+/* Mobile Guide orb, like the web's Ask Guide shimmer: it arrives glowing
+   lime (the base swirls under a glossy highlight), then settles to a white
+   button whose logo is filled with the same lime gradient. */
+.guide-orb {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #b8f24c;
+  /* Same shadow as the bottom bar beside it. */
+  box-shadow: 0 6px 24px rgb(15 23 42 / 0.08);
+  animation: guide-orb-settle 0.7s ease-out 2.4s forwards;
+}
+
+.guide-orb::before,
+.guide-orb::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.guide-orb::before {
+  inset: -30%;
+  background:
+    radial-gradient(circle at 30% 75%, #8fe000 0%, transparent 45%),
+    radial-gradient(circle at 75% 25%, #e8fbc9 0%, transparent 50%),
+    radial-gradient(circle at 50% 50%, #a2ee12 0%, #b8f24c 45%, #d9f8a6 80%, #e8fbc9 100%);
+  animation:
+    guide-orb-swirl 6s linear infinite,
+    guide-orb-fade-out 0.7s ease-out 2.4s forwards;
+}
+
+.guide-orb::after {
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 74% 44%, rgb(255 255 255 / 0.95) 0 7%, rgb(255 255 255 / 0) 26%),
+    linear-gradient(128deg, rgb(255 255 255 / 0) 38%, rgb(255 255 255 / 0.5) 47%, rgb(255 255 255 / 0) 58%);
+  animation: guide-orb-fade-out 0.7s ease-out 2.4s forwards;
+}
+
+/* The dark logo gives way to the lime one as the orb settles. */
+.guide-orb-mark {
+  animation: guide-orb-fade-out 0.7s ease-out 2.4s forwards;
+}
+
+.guide-orb-mark-lit {
+  opacity: 0;
+  background: linear-gradient(135deg, #6cc400 0%, #8fe000 35%, #a2ee12 60%, #6cc400 100%);
+  background-size: 200% 200%;
+  mask: url("/guide/guide-logo-mask.svg") center / contain no-repeat;
+  -webkit-mask: url("/guide/guide-logo-mask.svg") center / contain no-repeat;
+  animation:
+    guide-orb-fade-in 0.7s ease-out 2.4s forwards,
+    guide-orb-lit-shift 6s ease-in-out infinite;
+}
+
+@keyframes guide-orb-swirl {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes guide-orb-settle {
+  to {
+    background-color: var(--card);
+  }
+}
+
+@keyframes guide-orb-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes guide-orb-fade-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes guide-orb-lit-shift {
+  0%,
+  100% {
+    background-position: 0% 0%;
+  }
+  50% {
+    background-position: 100% 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-orb {
+    animation: none;
+    background: var(--card);
+  }
+  .guide-orb::before,
+  .guide-orb::after,
+  .guide-orb-mark {
+    animation: none;
+    opacity: 0;
+  }
+  .guide-orb-mark-lit {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* The Guide panel's edge: a lime gradient border with a soft inner glow that
+   brightens as the panel opens, then settles. Display toggles replay it on
+   every open. */
+.guide-panel-edge {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.guide-panel-edge::before,
+.guide-panel-edge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.guide-panel-edge::before {
+  padding: 1.5px;
+  background: linear-gradient(
+    160deg,
+    #8fe000 0%,
+    #d9f8a6 22%,
+    color-mix(in oklab, var(--border), #b8f24c 25%) 45%,
+    color-mix(in oklab, var(--border), #b8f24c 25%) 60%,
+    #a2ee12 85%,
+    #6cc400 100%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box xor,
+    linear-gradient(#000 0 0);
+}
+
+.guide-panel-edge::after {
+  box-shadow: inset 0 0 28px rgb(162 238 18 / 0.14);
+  animation: guide-panel-glow 1.6s ease-out;
+}
+
+@keyframes guide-panel-glow {
+  0% {
+    box-shadow: inset 0 0 0 rgb(162 238 18 / 0);
+  }
+  35% {
+    box-shadow: inset 0 0 44px rgb(162 238 18 / 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-panel-edge::after {
+    animation: none;
+  }
+}
+
+/* Guide on phones: small text steps up a size for legibility (14 -> 15px,
+   12 -> 13px). Message text and the composer use 16px directly, which also
+   keeps iOS from zooming in when the input is focused. */
+@media (max-width: 1023px) {
+  .guide-scope {
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
+  }
+}
+
+/* Guide uses the olive green from its Figma ("Guide - AI Assistant") for its
+   send and confirm buttons; dark mode keeps the app's lime. */
+@layer base {
+  html:not(.dark) .guide-scope {
+    --primary: #365314;
+    --primary-foreground: #ffffff;
+    --ring: #365314;
+    --color-primary: #365314;
+    --color-primary-foreground: #ffffff;
+    --color-ring: #365314;
+  }
+}
+
+/* Market Agent ---------------------------------------------------------
+   Token names used by the ported Market Agent screens, mapped onto the Osmosis
+   palette so they match the rest of the app. Highlights are neutral; green
+   is kept for buttons. */
+@theme inline {
+  --color-brand: var(--foreground);
+  --color-brand-foreground: var(--background);
+  --color-primary-soft: var(--muted);
+  --color-surface: var(--card);
+  --color-warning: oklch(0.555 0.163 48.998);
+  --color-success: #005a59;
+  --color-pine: #bbf500;
+}
+
+/* Secondary text on these dense screens sits on white and on muted fills;
+   a slightly darker grey keeps it at 4.5:1 on both. */
+@layer base {
+  .local-ads-scope {
+    --muted-foreground: oklch(0.5 0.03 107.3);
+  }
+  .dark .local-ads-scope {
+    --muted-foreground: oklch(0.78 0.02 106.9);
+  }
+}
+
+@utility bg-gradient-mint {
+  background-image: linear-gradient(135deg, var(--muted) 0%, var(--card) 50%, var(--muted) 100%);
+}
+@utility bg-gradient-brand {
+  background-image: linear-gradient(135deg, var(--primary), color-mix(in oklab, var(--primary) 70%, black));
+}
+@utility bg-gradient-hero {
+  background-image: linear-gradient(180deg, var(--muted) 0%, var(--card) 72%);
+}
+@utility shadow-soft {
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 4%, transparent);
+}
+@utility shadow-elegant {
+  box-shadow: 0 4px 12px color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+@utility shadow-glow {
+  box-shadow: 0 2px 8px color-mix(in oklab, var(--foreground) 7%, transparent);
+}
+
+@keyframes local-ads-pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.9); }
+}
+@utility animate-pulse-dot {
+  animation: local-ads-pulse-dot 1.4s ease-in-out infinite;
+}
+
+@keyframes local-ads-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@utility animate-shimmer {
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--muted) 90%, transparent), transparent);
+  background-size: 200% 100%;
+  animation: local-ads-shimmer 1.8s linear infinite;
+}
+
+@keyframes local-ads-float-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@utility animate-float-in {
+  animation: local-ads-float-in 0.35s ease-out both;
+}
+
+/* Next.js still shows its "Issues" badge when devIndicators is disabled;
+   hide its dev overlay so it never sits over the prototype. Errors still
+   appear in the browser console and the terminal. */
+nextjs-portal {
+  display: none !important;
+}
