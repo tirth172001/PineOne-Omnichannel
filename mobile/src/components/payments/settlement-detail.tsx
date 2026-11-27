@@ -213,9 +213,9 @@ export function SettlementDetail({ settlement }: { settlement: SettlementRow }) 
       )}>
       {/* One card per segment, evenly spaced (same layout as Transaction details). */}
       <View style={styles.cards} onLayout={(event) => setCardsTop(event.nativeEvent.layout.y)}>
-        {/* A rejected payout: the bank's reason in the detail-page banner, styled like Dispute details' (Figma 7464:60127), with a red bank icon. */}
+        {/* A rejected payout: the bank's reason in the detail-page banner, styled like Dispute details' (Figma 7464:60127): a borderless white card with a red bank icon. */}
         {rejection ? (
-          <View style={[styles.rejectBanner, { borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surface }]} accessibilityRole="alert">
+          <View style={[styles.rejectBanner, { backgroundColor: theme.colors.surface }]} accessibilityRole="alert">
             <Icon source="bank" size={16} color={theme.colors.error} />
             <Text variant="bodyMedium" style={styles.flex}>{rejection.message}</Text>
           </View>
@@ -307,7 +307,7 @@ const SEARCH_PADDING = 8;
 const SEARCH_INNER_RADIUS = concentric(Shape.max, SEARCH_PADDING);
 
 const styles = StyleSheet.create({
-  rejectBanner: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 12, borderWidth: 1, borderRadius: Shape.max },
+  rejectBanner: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 12, borderRadius: Shape.max },
   hero: { gap: 10, alignItems: 'center', paddingBottom: 8 },
   bankTile: { width: 36, height: 36, borderRadius: Shape.small, alignItems: 'center', justifyContent: 'center' },
   heroPills: { flexDirection: 'row', alignItems: 'center', gap: 8 },
