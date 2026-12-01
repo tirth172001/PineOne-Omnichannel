@@ -159,15 +159,24 @@ export function TransactionsHeroView() {
         ]),
   ];
 
+  const filteredAmount = filteredRows.reduce((sum, row) => sum + row.amount, 0);
+  const narrowed = filteredRows.length !== periodRows.length;
+
   if (glass) {
     // The Revolut reference (Figma 6228:461, Merchant + Transfers): the answer on the wash, round actions, then one frosted card of records.
     const totals = dayTotals(filteredRows, (row) => row.date, (row) => row.amount);
     return (
       <View style={styles.glassContainer}>
+        {/* The total follows everything that narrows the list (dates, search, filters), so it always adds up to what's listed. */}
         <GlassOpenHero
-          label="Total volume"
-          amount={collected}
-          line={periodRows.length ? `${formatCount(periodRows.length)} ${periodRows.length === 1 ? 'payment' : 'payments'} collected` : `No payments ${phrase}`}
+          amount={filteredAmount}
+          line={
+            !periodRows.length
+              ? `No payments ${phrase}`
+              : narrowed
+                ? `${formatCount(filteredRows.length)} of ${formatCount(periodRows.length)} payments match`
+                : `${formatCount(periodRows.length)} ${periodRows.length === 1 ? 'payment' : 'payments'}`
+          }
           period={<DateButton scope={periodScope} glass />}
         />
         <GlassActions
@@ -203,11 +212,6 @@ export function TransactionsHeroView() {
               </Button>
             </View>
           ) : null}
-          {filteredRows.length !== periodRows.length ? (
-            <Text accessibilityLiveRegion="polite" style={[styles.glassSummary, { color: theme.colors.onSurfaceVariant }]}>
-              Showing {filteredRows.length} of {periodRows.length} payments · {formatInr(filteredRows.reduce((sum, row) => sum + row.amount, 0)).replace(/\.00$/, '')}
-            </Text>
-          ) : null}
           {visibleRows.length ? (
             groupByDay(visibleRows, (row) => row.date).map((group) => (
               <View key={group.day}>
@@ -219,7 +223,7 @@ export function TransactionsHeroView() {
                     title={row.paymentLabel}
                     meta={row.time}
                     status={row.status.label}
-                    tone={row.status.tone === 'failed' ? 'danger' : row.status.tone === 'processing' ? 'warning' : 'neutral'}
+                    tone={row.status.tone === 'failed' ? 'danger' : row.status.tone === 'processing' ? 'warning' : row.status.tone === 'success' ? 'success' : 'neutral'}
                     amount={row.amount}
                     onPress={() => router.push(`/payments/transactions/${row.transactionId}?channel=${mode}`)}
                     accessibilityLabel={`${formatInr(row.amount)}, ${row.paymentLabel}, ${row.time}, ${row.status.label}`}
@@ -336,7 +340,6 @@ const styles = StyleSheet.create({
   glassContainer: { marginHorizontal: 8, gap: 16 },
   glassTools: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 16, paddingBottom: 4 },
   glassHint: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginTop: 8, paddingLeft: 12, borderRadius: 12, backgroundColor: 'rgba(10,10,10,0.05)' },
-  glassSummary: { paddingHorizontal: 16, paddingTop: 8, fontFamily: Fonts.medium, fontSize: 12, lineHeight: 16 },
   glassEmpty: { padding: 16, fontFamily: Fonts.regular, fontSize: 14, lineHeight: 20 },
   // The container's gap plus the hero's open foot.
   overHero: { marginTop: -(16 + HERO_OVERLAP) },

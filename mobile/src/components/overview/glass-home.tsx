@@ -176,18 +176,20 @@ export function GlassCard({ children }: { children: ReactNode }) {
  * sets it (no card): the label, the total centred in Allo, its line, and the
  * period control under it.
  */
-export function GlassOpenHero({ label, amount, line, period }: { label: string; amount: number; line: string; period?: ReactNode }) {
+export function GlassOpenHero({ label, amount, line, period }: { label?: string; amount: number; line: string; /** The dates the total covers, set above it. */ period?: ReactNode }) {
   const value = formatInr(amount);
   const dot = value.lastIndexOf('.');
   return (
-    <View accessible={!period} accessibilityLabel={`${label}, ${value}, ${line}`} style={styles.openHero}>
-      <Text style={styles.openHeroLabel}>{label}</Text>
+    <View style={styles.openHero}>
+      {period ? <View style={styles.openHeroPeriod}>{period}</View> : null}
+      {label ? <Text style={styles.openHeroLabel}>{label}</Text> : null}
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.3} style={styles.openHeroAmount}>
         {dot === -1 ? value : value.slice(0, dot)}
         {dot === -1 ? null : <Text style={styles.openHeroPaise}>{value.slice(dot)}</Text>}
       </Text>
-      <Text maxFontSizeMultiplier={1.6} style={styles.heroLine}>{line}</Text>
-      {period ? <View style={styles.openHeroPeriod}>{period}</View> : null}
+      <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.6} style={styles.heroLine}>
+        {line}
+      </Text>
     </View>
   );
 }
@@ -236,7 +238,7 @@ export function GlassListRow({
   title: string;
   meta: string;
   status?: string;
-  tone?: 'neutral' | 'warning' | 'danger';
+  tone?: 'neutral' | 'success' | 'warning' | 'danger';
   amount: number;
   onPress?: () => void;
   accessibilityLabel?: string;
@@ -259,7 +261,7 @@ export function GlassListRow({
             {status ? (
               <>
                 {' · '}
-                <Text style={tone === 'danger' ? styles.statusDanger : tone === 'warning' ? styles.statusWarning : null}>{status}</Text>
+                <Text style={tone === 'danger' ? styles.statusDanger : tone === 'warning' ? styles.statusWarning : tone === 'success' ? styles.statusSuccess : styles.statusNeutral}>{status}</Text>
               </>
             ) : null}
           </Text>
@@ -715,18 +717,19 @@ const styles = StyleSheet.create({
   pageScopeLabel: { flexShrink: 1, fontFamily: Fonts.regular, fontSize: 13, lineHeight: 18, color: MUTED },
   surface: { overflow: 'hidden' },
   surfaceTint: { backgroundColor: 'rgba(255,255,255,0.55)' },
-  openHero: { alignItems: 'center', gap: 2, paddingTop: 20, paddingBottom: 8, paddingHorizontal: GLASS.inset },
+  openHero: { alignItems: 'center', gap: 2, paddingTop: 12, paddingBottom: 8, paddingHorizontal: GLASS.inset },
   openHeroLabel: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: '#262626' },
   openHeroAmount: { maxWidth: '100%', fontFamily: Fonts.figure, fontSize: 40, lineHeight: 48, letterSpacing: -1, color: INK, ...NUMERIC },
   openHeroPaise: { fontFamily: Fonts.figure, fontSize: 28, letterSpacing: -0.7, color: MUTED },
-  openHeroPeriod: { marginTop: 12 },
+  openHeroPeriod: { marginBottom: 12 },
   actions: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 8 },
   action: { flex: 1, maxWidth: 96, borderRadius: 12 },
   actionContent: { alignItems: 'center', gap: 8, paddingVertical: 4 },
   actionCircle: { width: 52, height: 52 },
   actionIcon: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
   actionLabel: { fontFamily: Fonts.medium, fontSize: 13, lineHeight: 16, color: '#262626', textAlign: 'center' },
-  listRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: GLASS.inset, paddingVertical: 10 },
+  // 8 above and below each row: 16 between rows, and 16 from a day's heading to its first row.
+  listRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: GLASS.inset, paddingVertical: 8 },
   listIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#e4f3cf' },
   listIconDanger: { backgroundColor: '#fde8e8' },
   listText: { flex: 1, gap: 2, minWidth: 0 },
@@ -735,8 +738,12 @@ const styles = StyleSheet.create({
   listPaise: { color: PAISE },
   listAmountVoid: { color: MUTED, textDecorationLine: 'line-through' },
   statusDanger: { color: '#b91c1c' },
+  // Paper's nested Text resets to ink, so the muted grey is set again.
+  statusNeutral: { color: MUTED },
+  // Green-700: 5:1 on the frosted white.
+  statusSuccess: { color: '#15803d' },
   statusWarning: { color: '#92400e' },
-  listDay: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingHorizontal: GLASS.inset, paddingTop: 16, paddingBottom: 4 },
+  listDay: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingHorizontal: GLASS.inset, paddingTop: 16, paddingBottom: 8 },
   listDayLabel: { fontFamily: Fonts.medium, fontSize: 13, lineHeight: 18, color: MUTED, ...NUMERIC },
   cardShadow: { borderRadius: GLASS_RADIUS, shadowColor: '#1f3b0d', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
   card: {

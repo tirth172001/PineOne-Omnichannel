@@ -50,6 +50,13 @@ const statusCatalog: TransactionRecord['status'][] = [
   { label: 'Initiated', tone: 'initiated' },
 ]
 
+/**
+ * Which status each generated payment gets, in turn: most payments succeed (13 in 20, as in a real
+ * day's mix), with every other status still turning up so filters and badges have something to show.
+ * Indexes into statusCatalog.
+ */
+const STATUS_CYCLE = [0, 0, 1, 0, 0, 2, 0, 0, 6, 0, 3, 0, 0, 4, 0, 0, 5, 0, 7, 0]
+
 const modeCatalog: {
   paymentMode: PaymentMode
   paymentLabel: string
@@ -85,7 +92,7 @@ const generatedRows: TransactionRecord[] = Array.from({ length: 220 }, (_, index
   const seq = index + 1
   const mode = modeCatalog[index % modeCatalog.length]
   const provider = mode.providers[index % mode.providers.length]
-  const status = statusCatalog[index % statusCatalog.length]
+  const status = statusCatalog[STATUS_CYCLE[index % STATUS_CYCLE.length]!]!
   const transactionType: TransactionRecord['transactionType'] = index % 2 === 0 ? 'Payment' : 'Order'
   const day = ((index * 3) % 28) + 1
   const hour = (index * 5) % 24
