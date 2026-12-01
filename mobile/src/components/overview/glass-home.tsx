@@ -11,7 +11,7 @@ import { Fonts } from '@/constants/theme';
 import { formatInr, type RecentPayment } from '@/data/overview';
 
 import type { OverviewDay } from './overview-card';
-import type { PaymentSourceSummary } from './today-payments-card';
+import type { ChannelSummary, PaymentSourceSummary } from './today-payments-card';
 
 /**
  * Home in the glass direction (Figma 8489:51790, "PineOne - Omni-channel"),
@@ -243,9 +243,12 @@ function GlassFooter({ label, onPress }: { label: string; onPress?: () => void }
  * which unfolds the latest payments, and the history link.
  */
 export function GlassPaymentsCard({
+  split,
   totalAmount,
   count,
   sources,
+  channels = [],
+  onPressChannel,
   recent,
   recentKind,
   day,
@@ -253,9 +256,13 @@ export function GlassPaymentsCard({
   onPressPayment,
   onPressHistory,
 }: {
+  /** What sits under the total: who processed it (and Past transactions), the channels, or the last 3 payments. */
+  split: 'sources' | 'channels' | 'recent';
   totalAmount: number;
   count: number;
   sources: PaymentSourceSummary[];
+  channels?: ChannelSummary[];
+  onPressChannel?: (kind: ChannelSummary['kind']) => void;
   recent: RecentPayment[];
   recentKind: 'in-store' | 'online';
   day: OverviewDay;
@@ -272,7 +279,32 @@ export function GlassPaymentsCard({
     <GlassCard>
       <GlassCardHeader title="Payments" day={day} onDayChange={onDayChange} switchLabel="Payments for" />
       <GlassHero amount={totalAmount} line={`${count} ${count === 1 ? 'payment' : 'payments'} • Updated ${UPDATED_AT}`} />
-      {sources.map((source) => (
+      {split === 'channels'
+        ? channels.map((channel) => (
+            <TouchableRipple
+              key={channel.kind}
+              onPress={onPressChannel ? () => onPressChannel(channel.kind) : undefined}
+              accessibilityRole="button"
+              accessibilityLabel={`${channel.label}, ${channel.count} payments, ${formatInr(channel.amount)}`}>
+              <View style={[styles.row, styles.paymentRow]}>
+                <View style={styles.rowName}>
+                  <ChannelIcon kind={channel.kind} />
+                  <View style={styles.rowText}>
+                    <Text style={styles.rowLabel}>{channel.label}</Text>
+                    <Text style={styles.rowMuted}>{channel.count} {channel.count === 1 ? 'payment' : 'payments'}</Text>
+                  </View>
+                </View>
+                <View style={styles.rowEnd}>
+                  <RowAmount amount={channel.amount} />
+                  <Icon source="caret-right" size={16} color={INK} />
+                </View>
+              </View>
+            </TouchableRipple>
+          ))
+        : null}
+      {/* One channel: its last 3 payments, upfront (they're today's, so Yesterday has none). */}
+      {split === 'recent' ? latest.map((payment) => <PaymentRow key={payment.transactionId} payment={payment} kind={recentKind} onPress={onPressPayment} />) : null}
+      {split !== 'sources' ? null : sources.map((source) => (
         <View key={source.value} accessible accessibilityLabel={`${source.label}, ${source.count} payments, ${formatInr(source.amount)}`} style={styles.row}>
           <View style={styles.rowName}>
             {source.value === 'pinelabs' ? <Image source={PINE_LABS_MARK} style={styles.rowIcon} /> : <Icon source="bank" size={20} color={MUTED} />}
@@ -281,7 +313,7 @@ export function GlassPaymentsCard({
           <RowAmount amount={source.amount} />
         </View>
       ))}
-      {latest.length ? (
+      {split === 'sources' && latest.length ? (
         <>
           <TouchableRipple
             onPress={() => {
@@ -300,34 +332,40 @@ export function GlassPaymentsCard({
               <Icon source={open ? 'caret-up' : 'caret-down'} size={16} color={INK} />
             </View>
           </TouchableRipple>
-          {open
-            ? latest.map((payment) => (
-                <TouchableRipple
-                  key={payment.transactionId}
-                  onPress={() => onPressPayment(payment.transactionId)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${formatInr(payment.amount)}, ${payment.time}, ${payment.status.label}`}>
-                  <View style={[styles.row, styles.paymentRow]}>
-                    <View style={styles.rowName}>
-                      {recentKind === 'in-store' ? <Image source={QR_ICON} style={styles.rowIcon} /> : <Icon source="globe" size={20} color={MUTED} />}
-                      <View>
-                        <RowAmount amount={payment.amount} />
-                        <Text style={styles.rowMuted}>{payment.time}</Text>
-                      </View>
-                    </View>
-                    <View style={styles.rowEnd}>
-                      <DotStatusBadge label={payment.status.label} tone={STATUS_DOT_TONE[payment.status.tone]} />
-                      <Icon source="caret-right" size={16} color={INK} />
-                    </View>
-                  </View>
-                </TouchableRipple>
-              ))
-            : null}
+          {open ? latest.map((payment) => <PaymentRow key={payment.transactionId} payment={payment} kind={recentKind} onPress={onPressPayment} />) : null}
         </>
       ) : null}
       <GlassFooter label="View payment history" onPress={onPressHistory} />
     </GlassCard>
   );
+}
+
+/** One payment: amount and time, its status, opening the payment. */
+function PaymentRow({ payment, kind, onPress }: { payment: RecentPayment; kind: ChannelSummary['kind']; onPress: (transactionId: string) => void }) {
+  return (
+    <TouchableRipple
+      onPress={() => onPress(payment.transactionId)}
+      accessibilityRole="button"
+      accessibilityLabel={`${formatInr(payment.amount)}, ${payment.time}, ${payment.status.label}`}>
+      <View style={[styles.row, styles.paymentRow]}>
+        <View style={styles.rowName}>
+          <ChannelIcon kind={kind} />
+          <View style={styles.rowText}>
+            <RowAmount amount={payment.amount} />
+            <Text style={styles.rowMuted}>{payment.time}</Text>
+          </View>
+        </View>
+        <View style={styles.rowEnd}>
+          <DotStatusBadge label={payment.status.label} tone={STATUS_DOT_TONE[payment.status.tone]} />
+          <Icon source="caret-right" size={16} color={INK} />
+        </View>
+      </View>
+    </TouchableRipple>
+  );
+}
+
+function ChannelIcon({ kind }: { kind: ChannelSummary['kind'] }) {
+  return kind === 'in-store' ? <Image source={QR_ICON} style={styles.rowIcon} /> : <Icon source="globe" size={20} color={MUTED} />;
 }
 
 /** SETTLEMENT (Figma 8489:51847): the day's settled total centred, what's left and the next payout, the history link. */
@@ -464,6 +502,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 45, paddingHorizontal: GLASS.row, paddingVertical: GLASS.row, borderTopWidth: 1, borderTopColor: HAIRLINE },
   paymentRow: { paddingVertical: 10 },
   rowName: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+  rowText: { gap: 2, flexShrink: 1 },
   rowEnd: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rowIcon: { width: 20, height: 20 },
   rowLabel: { flexShrink: 1, fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: INK },

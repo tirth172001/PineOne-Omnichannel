@@ -32,9 +32,15 @@ export type Organisation = {
   /**
    * Trial: Home in the glass direction (Figma 8489:51790): a lime gradient
    * page, the avatar and a glass store / channel pill at the top, and
-   * frosted cards with centred hero figures. See glass-home.tsx.
+   * frosted cards with centred hero figures. See glass-home.tsx. The value
+   * is what the Payments card lists under the total:
+   *   'sources'  — who processed it: Pine Labs and the partner bank (aggregator / non-aggregator), then Past transactions.
+   *   'channels' — In-store and Online.
+   *   'recent'   — the last 3 payments, upfront (a merchant on one channel).
    */
-  glassHome?: boolean;
+  glassHome?: 'sources' | 'channels' | 'recent';
+  /** Onboarded on one channel only: the whole app is scoped to it and the switcher offers no other. */
+  onlyChannel?: 'in-store' | 'online';
   shops: Shop[];
 };
 
@@ -112,10 +118,35 @@ export const ORGANISATIONS: Organisation[] = [
     merchantId: 'MER-738723389064',
     hasPartnerBank: true,
     floatingNav: { guide: true, agents: false },
-    glassHome: true,
+    glassHome: 'sources',
     shops: [
       { id: 'fi-lavelle', name: 'Lavelle Road', address: 'Lavelle Rd, Ashok Nagar, Bengaluru', share: 0.55 },
       { id: 'fi-jayanagar', name: 'Jayanagar', address: '11th Main Rd, Jayanagar 4th Block, Bengaluru', share: 0.45 },
+    ],
+  },
+  {
+    // Glass Home: the payments split In-store / Online.
+    id: 'biba',
+    name: 'Biba',
+    merchantId: 'MER-738723392215',
+    floatingNav: { guide: true, agents: false },
+    glassHome: 'channels',
+    shops: [
+      { id: 'bb-forum', name: 'Forum Mall', address: 'Hosur Rd, Koramangala, Bengaluru', share: 0.6 },
+      { id: 'bb-orion', name: 'Orion Mall', address: 'Brigade Gateway, Rajajinagar, Bengaluru', share: 0.4 },
+    ],
+  },
+  {
+    // Glass Home: onboarded in-store only, so Home shows its last 3 payments upfront.
+    id: 'chumbak',
+    name: 'Chumbak',
+    merchantId: 'MER-738723395308',
+    floatingNav: { guide: true, agents: false },
+    glassHome: 'recent',
+    onlyChannel: 'in-store',
+    shops: [
+      { id: 'ch-indiranagar', name: 'Indiranagar', address: '12th Main Rd, Indiranagar, Bengaluru', share: 0.5 },
+      { id: 'ch-phoenix', name: 'Phoenix Marketcity', address: 'Whitefield Main Rd, Mahadevapura, Bengaluru', share: 0.5 },
     ],
   },
 ];

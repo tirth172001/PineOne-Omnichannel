@@ -90,6 +90,10 @@ function OverviewContent() {
           {...tabScroll.scrollProps}
           contentContainerStyle={[styles.glassContent, { paddingTop: tabScroll.contentTop + GLASS.top, paddingBottom: 32 + navBar.height }]}>
           <GlassPaymentsCard
+            // On one channel there's nothing to split by channel: its latest payments instead.
+            split={organisation.glassHome === 'channels' && channel !== 'all' ? 'recent' : organisation.glassHome}
+            channels={channels}
+            onPressChannel={() => router.navigate('/payments')}
             totalAmount={totalAmount}
             count={count}
             sources={sources}
