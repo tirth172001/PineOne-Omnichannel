@@ -8,7 +8,7 @@ import { HeaderActionsProvider, HeaderActionsSlot, useHeaderActionsStore } from 
 import { useAiNudges, WhatsNew } from '@/components/whats-new';
 import { AppHeader, BackButton, GlassBackButton, useCollapsingHeader } from '@/components/page-header';
 import { GlassBackground, GlassHomeHeader, GlassPageHeader } from '@/components/overview/glass-home';
-import { GlassReveal, GlassRevealBackground, GlassSplash, useGlassIntro } from '@/components/overview/glass-splash';
+import { GlassReveal, GlassRevealFocus, GlassSplash, useGlassIntro } from '@/components/overview/glass-splash';
 import { ScopeIntroProvider, useScopeLine } from '@/components/scope-intro';
 import { ScopeSwitcherProvider, useOpenScopeSwitcher } from '@/components/scope-switcher';
 import { ScreenTabs } from '@/components/screen-tabs';
@@ -499,7 +499,7 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      {glass ? tab === 'index' ? <GlassRevealBackground /> : <GlassBackground /> : null}
+      {glass ? <GlassBackground /> : null}
       <View style={{ flex: 1 }}>
         {/* Without the bar, content only needs to clear the home indicator. */}
         <TabNavBarContext.Provider value={{ height: showNav ? navHeight : bottomInset, hidden, onScroll, openModules }}>
@@ -601,6 +601,8 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
           />
         </Animated.View>
       ) : null}
+      {/* Home coming into focus (nelson.co's page blur), then the splash over it until it hands over. */}
+      {glass && tab === 'index' ? <GlassRevealFocus /> : null}
       {glassIntro.playing ? <GlassSplash onDone={glassIntro.done} /> : null}
       {/* Each launch, Overview (where the app always opens) announces Agents and Guide (see whats-new.tsx), for merchants that have both. */}
       {showNav && tab === 'index' && aiProducts.agents && aiProducts.guide ? <WhatsNew /> : null}

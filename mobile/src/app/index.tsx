@@ -121,7 +121,8 @@ function OverviewContent() {
           <GlassReveal index={3}>
             <GlassOnDemandBanner onPress={() => setOnDemandOpen(true)} />
           </GlassReveal>
-          <GlassReveal index={4}>
+          {/* The last section, as nelson.co's work list: after the blocks, fading in from a blur without moving. */}
+          <GlassReveal index={5} section>
             <ExploreProducts onPressViewAll={navBar.openModules} onPressBanner={navBar.openModules} cardStyle={styles.glassExplore} bannerRadius={14} />
           </GlassReveal>
         </Animated.ScrollView>

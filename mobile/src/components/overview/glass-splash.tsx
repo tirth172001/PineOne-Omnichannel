@@ -12,9 +12,8 @@ import { GlassBackground } from './glass-home';
  * The glass trial's launch (merchants with `glassHome`, opening on Home):
  *   1. a long band of lime (a linear gradient) sweeps slowly in at the top left and out at the bottom right, twice (loading);
  *   2. the Pine Labs One logo fades in, still;
- *   3. the splash fades out, the wash comes down from the top of Home, and
- *      Home's header and cards load one after another from the top, as
- *      nelson.co does: fade, glide up 16, sharpen from a blur (GlassReveal).
+ *   3. the splash fades out and Home loads exactly as nelson.co does: the page comes into
+ *      focus from a blur while its blocks fade in and glide up one after another (GlassReveal).
  * Once per app launch; Home returned to later is simply there.
  */
 
@@ -31,7 +30,14 @@ const LOGO_WIDTH = 180;
 const LOGO_HEIGHT = Math.round((LOGO_WIDTH * 26.6667) / 75.9706);
 
 /** Home's reveal, 0 (hidden) → 1 (in place): driven by the splash, read by GlassReveal and the wash. */
-const intro = { played: false, revealing: false, reveal: new Animated.Value(1) };
+/**
+ * Home's load after the splash, on one timeline in ms (0 → LOAD_MS): `reveal`
+ * drives opacity and movement (native), `focus` the blur strength (JS: BlurView's
+ * intensity isn't a style the native driver can run). Both sit at LOAD_MS
+ * once the launch has played.
+ */
+const LOAD_MS = 1300;
+const intro = { played: false, revealing: false, reveal: new Animated.Value(LOAD_MS), focus: new Animated.Value(LOAD_MS) };
 
 /**
  * Whether this mount plays the launch: the first glass Home of the app's
@@ -44,6 +50,7 @@ export function useGlassIntro(enabled: boolean) {
     intro.played = true;
     intro.revealing = true;
     intro.reveal.setValue(0);
+    intro.focus.setValue(0);
     return true;
   });
   return {
@@ -56,33 +63,64 @@ export function useGlassIntro(enabled: boolean) {
   };
 }
 
-/**
- * Home's blocks load as nelson.co's page does: one after another from the top,
- * ~0.12s apart, each fading in quickly (~0.25s) while it glides up 16 and
- * sharpens from a blur (~0.75s, easing out). Timings are in ms over the
- * reveal's REVEAL_MS.
+/*
+ * Home loads exactly as nelson.co's page does (measured there):
+ * - the page as a whole fades in and comes into focus from an 8px blur, 0–550ms, easing out;
+ * - each block fades in over 300ms while gliding up 16px over 700ms (easing out), the next
+ *   starting 65ms after, top to bottom;
+ * - the last section (Explore products, like nelson's work list) instead fades in and comes
+ *   into focus from a 6px blur, 600ms, starting after the blocks, without moving.
  */
-const REVEAL_MS = 1600;
-const BLOCK_DELAY_MS = 250;
-const BLOCK_STEP_MS = 120;
-const BLOCK_FADE_MS = 250;
-const BLOCK_MOVE_MS = 750;
+const PAGE_MS = 550;
+const BLOCK_STEP_MS = 65;
+const BLOCK_FADE_MS = 300;
+const BLOCK_MOVE_MS = 700;
+const SECTION_MS = 600;
+// expo-blur's intensity is blur px × 5 on web (intensity 40 = 8px) and close to it on iOS.
+const PAGE_BLUR = 40;
+const SECTION_BLUR = 30;
+const EASE_OUT = Easing.out(Easing.cubic);
 const AnimatedBlur = Animated.createAnimatedComponent(BlurView);
 
-/** Brings Home's block `index` in (0 = first, the header) as the splash hands over. Static once the launch has played. */
-export function GlassReveal({ index, children }: { index: number; children: ReactNode }) {
-  const start = (BLOCK_DELAY_MS + index * BLOCK_STEP_MS) / REVEAL_MS;
-  const fade = { inputRange: [start, start + BLOCK_FADE_MS / REVEAL_MS], extrapolate: 'clamp' as const };
-  const move = { inputRange: [start, start + BLOCK_MOVE_MS / REVEAL_MS], extrapolate: 'clamp' as const, easing: Easing.out(Easing.cubic) };
-  // The blur layer only exists while the block is still coming in.
-  const [blurring, setBlurring] = useState(() => intro.revealing);
+/** Keeps a blur layer only while Home is still loading. */
+function useLoading() {
+  const [loading, setLoading] = useState(() => intro.revealing);
   useEffect(() => {
-    if (!blurring) return;
-    const id = intro.reveal.addListener(({ value }) => {
-      if (value >= start + BLOCK_MOVE_MS / REVEAL_MS) setBlurring(false);
+    if (!loading) return;
+    const id = intro.focus.addListener(({ value }) => {
+      if (value >= LOAD_MS) setLoading(false);
     });
-    return () => intro.reveal.removeListener(id);
-  }, [blurring, start]);
+    return () => intro.focus.removeListener(id);
+  }, [loading]);
+  return loading;
+}
+
+/**
+ * One of Home's blocks (0 = the header), loading as nelson.co's do: fades in and glides up 16px,
+ * 65ms after the block above. `section` loads as nelson's last section: after the blocks, fading
+ * in from a 6px blur without moving. Static once the launch has played.
+ */
+export function GlassReveal({ index, section = false, children }: { index: number; section?: boolean; children: ReactNode }) {
+  const loading = useLoading();
+  const start = index * BLOCK_STEP_MS;
+  if (section) {
+    const range = { inputRange: [start, start + SECTION_MS], extrapolate: 'clamp' as const, easing: EASE_OUT };
+    return (
+      <Animated.View style={{ opacity: intro.reveal.interpolate({ ...range, outputRange: [0, 1] }) }}>
+        {children}
+        {loading ? (
+          <AnimatedBlur
+            pointerEvents="none"
+            tint="default"
+            intensity={intro.focus.interpolate({ ...range, outputRange: [SECTION_BLUR, 0] })}
+            style={[StyleSheet.absoluteFill, styles.sectionBlur]}
+          />
+        ) : null}
+      </Animated.View>
+    );
+  }
+  const fade = { inputRange: [start, start + BLOCK_FADE_MS], extrapolate: 'clamp' as const, easing: EASE_OUT };
+  const move = { inputRange: [start, start + BLOCK_MOVE_MS], extrapolate: 'clamp' as const, easing: EASE_OUT };
   return (
     <Animated.View
       style={{
@@ -90,36 +128,22 @@ export function GlassReveal({ index, children }: { index: number; children: Reac
         transform: [{ translateY: intro.reveal.interpolate({ ...move, outputRange: [16, 0] }) }],
       }}>
       {children}
-      {blurring ? (
-        // Sharpens as it settles: a blur over the block, fading out.
-        <AnimatedBlur
-          pointerEvents="none"
-          intensity={24}
-          tint="light"
-          style={[StyleSheet.absoluteFill, styles.revealBlur, { opacity: intro.reveal.interpolate({ ...move, outputRange: [1, 0] }) }]}
-        />
-      ) : null}
     </Animated.View>
   );
 }
 
-/** The page wash behind Home, coming down from the top as the splash hands over. */
-export function GlassRevealBackground() {
-  const { height } = useWindowDimensions();
-  // The wash comes down first, before the blocks under it.
-  const range = { inputRange: [0, 0.35], extrapolate: 'clamp' as const, easing: Easing.out(Easing.cubic) };
+/** The page coming into focus as a whole (nelson's 8px → 0 over 550ms): a blur over all of Home, easing to nothing. */
+export function GlassRevealFocus() {
+  const loading = useLoading();
+  if (!loading) return null;
+  const range = { inputRange: [0, PAGE_MS], extrapolate: 'clamp' as const, easing: EASE_OUT };
   return (
-    <Animated.View
+    <AnimatedBlur
       pointerEvents="none"
-      style={[
-        StyleSheet.absoluteFill,
-        {
-          opacity: intro.reveal.interpolate({ ...range, outputRange: [0, 1] }),
-          transform: [{ translateY: intro.reveal.interpolate({ ...range, outputRange: [-height * 0.45, 0] }) }],
-        },
-      ]}>
-      <GlassBackground />
-    </Animated.View>
+      tint="default"
+      intensity={intro.focus.interpolate({ ...range, outputRange: [PAGE_BLUR, 0] })}
+      style={StyleSheet.absoluteFill}
+    />
   );
 }
 
@@ -167,10 +191,12 @@ export function GlassSplash({ onDone }: { onDone: () => void }) {
       if (!finished) return;
       setTouchable(false);
       // 3. Hand over: the splash fades while Home's wash comes down from the top and its cards rise in.
+      // The timeline runs in plain ms (linear): each piece brings its own ease through its part of it.
+      const load = (value: Animated.Value, native: boolean) => Animated.timing(value, { toValue: LOAD_MS, duration: LOAD_MS, easing: Easing.linear, useNativeDriver: native });
       Animated.parallel([
-        Animated.timing(out, { toValue: 0, duration: 450, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        // Linear here: each block brings its own ease through its slice of the reveal.
-        Animated.timing(intro.reveal, { toValue: 1, duration: REVEAL_MS, easing: Easing.linear, useNativeDriver: true }),
+        Animated.timing(out, { toValue: 0, duration: 300, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        load(intro.reveal, true),
+        load(intro.focus, false),
       ]).start(() => onDone());
     });
     return () => run.stop();
@@ -250,6 +276,6 @@ const styles = StyleSheet.create({
   // Over everything on Home, the floating bar included; starts on the wash's palest tone.
   overlay: { zIndex: 100, elevation: 100, backgroundColor: '#f4f5f2' },
   glow: { position: 'absolute', left: 0, top: 0 },
-  revealBlur: { borderRadius: 24, overflow: 'hidden' },
+  sectionBlur: { borderRadius: 24, overflow: 'hidden' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });
