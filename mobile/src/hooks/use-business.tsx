@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
 
+import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { ORGANISATIONS, type Organisation, type Shop } from '@/data/businesses';
 import { CHANNEL_MULTIPLIER, CHANNEL_OPTIONS, type ChannelFilter, MIN_STORE_SCALE } from '@/data/overview';
@@ -59,17 +60,24 @@ const RELOAD_MS = 900;
  * In memory only for now.
  */
 export function BusinessProvider({ children }: { children: ReactNode }) {
-  const [organisationId, setOrganisationId] = useState(ORGANISATIONS[0].id);
+  // A launch link with `?merchant=<id>` opens on that organisation (e.g. links to GD Electronics' floating bar trial).
+  const [organisationId, setOrganisationId] = useState(() => {
+    const url = Linking.getLinkingURL();
+    const requested = url ? Linking.parse(url).queryParams?.merchant : null;
+    return ORGANISATIONS.find((org) => org.id === requested)?.id ?? ORGANISATIONS[0].id;
+  });
   // Starts on all stores (user decision).
   const [shopIds, setShopIds] = useState<string[]>([]);
-  const [channel, setChannel] = useState<ChannelFilter>('all');
+  const [pickedChannel, setChannel] = useState<ChannelFilter>('all');
   const [lastSpecific, setLastSpecific] = useState<SpecificChannel>('in-store');
   const [appKey, setAppKey] = useState(0);
   const [switchingTo, setSwitchingTo] = useState<string | null>(null);
 
   const value = useMemo(() => {
-    const specificChannel: SpecificChannel = channel === 'all' ? lastSpecific : channel;
     const organisation = ORGANISATIONS.find((org) => org.id === organisationId) ?? ORGANISATIONS[0];
+    // A merchant onboarded on one channel is always on it.
+    const channel: ChannelFilter = organisation.onlyChannel ?? pickedChannel;
+    const specificChannel: SpecificChannel = channel === 'all' ? lastSpecific : channel;
     const validIds = shopIds.filter((id) => organisation.shops.some((shop) => shop.id === id));
     const allSelected = validIds.length === 0 || validIds.length === organisation.shops.length;
     const shops = allSelected ? organisation.shops : organisation.shops.filter((shop) => validIds.includes(shop.id));
@@ -131,7 +139,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
       selectShop: (id: string) => setShopIds([id]),
       setShopIds: (ids: string[]) => setShopIds(ids.length === organisation.shops.length ? [] : ids),
     };
-  }, [organisationId, shopIds, channel, lastSpecific, appKey, switchingTo]);
+  }, [organisationId, shopIds, pickedChannel, lastSpecific, appKey, switchingTo]);
 
   return <BusinessContext.Provider value={value}>{children}</BusinessContext.Provider>;
 }

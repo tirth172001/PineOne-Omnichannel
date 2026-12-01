@@ -5,7 +5,9 @@ import { Animated, BackHandler, Easing, type NativeScrollEvent, type NativeSynth
 import { useTheme } from 'react-native-paper';
 
 import { HeaderActionsProvider, HeaderActionsSlot, useHeaderActionsStore } from '@/components/header-actions';
+import { useAiNudges, WhatsNew } from '@/components/whats-new';
 import { AppHeader, BackButton, useCollapsingHeader } from '@/components/page-header';
+import { GlassBackground, GlassHomeHeader } from '@/components/overview/glass-home';
 import { ScopeIntroProvider, useScopeLine } from '@/components/scope-intro';
 import { ScopeSwitcherProvider, useOpenScopeSwitcher } from '@/components/scope-switcher';
 import { ScreenTabs } from '@/components/screen-tabs';
@@ -14,7 +16,7 @@ import { ProfileNavContext, useProfileNav } from '@/components/profile-return';
 import { ShellTabsProvider, useShellTabsConfig } from '@/components/shell-tabs';
 import { NavigationBar, type NavigationBarDestination } from '@/components/material3/navigation-bar';
 import { CURRENT_USER } from '@/data/businesses';
-import { APP_PAGE_LAYOUT } from '@/constants/experiments';
+import { AI_FIRST_NAV, APP_PAGE_LAYOUT } from '@/constants/experiments';
 import { useNotifications } from '@/data/notifications';
 import { useBusiness } from '@/hooks/use-business';
 import { ToastProvider } from '@/hooks/use-toast';
@@ -39,48 +41,128 @@ const NAV_SVG = {
   // No filled refunds or reports glyphs in the design yet: they keep the outline ones.
   refunds: navSvg(require('../../assets/images/nav/undo-outline.svg'), require('../../assets/images/nav/undo-outline.svg')),
   disputes: navSvg(require('../../assets/images/nav/judge-outline.svg'), require('../../assets/images/nav/judge-filled.svg')),
+  // The Guide mark (the playground's guide-logo), one glyph for both states.
+  guide: navSvg(require('../../assets/images/guide/guide-logo.svg'), require('../../assets/images/guide/guide-logo.svg')),
   reports: navSvg(require('../../assets/images/nav/document-text-outline.svg'), require('../../assets/images/nav/document-text-filled.svg')),
+  // The web app's Pine AI agents mark (pine-agents-outline / -filled).
+  agents: navSvg(require('../../assets/images/nav/agents-outline.svg'), require('../../assets/images/nav/agents-filled.svg')),
 };
 
-/** Always in the navigation bar (Figma 6470:1236). */
-const FIXED_TABS = [
+/** Every tab: the bar's fixed items and the modules, each of which can take the bar's swappable slot. */
+const TABS = [
   { key: 'index', href: '/', label: 'Overview', icon: 'house', focusedIcon: 'house-fill', svg: NAV_SVG.home, scoped: true },
   { key: 'payments', href: '/payments', label: 'Payments', icon: 'wallet', focusedIcon: 'wallet-fill', svg: NAV_SVG.wallet, scoped: true },
   { key: 'settlements', href: '/settlements', label: 'Settlement', title: 'Settlements', icon: 'bank', focusedIcon: 'bank-fill', svg: NAV_SVG.bank, scoped: true },
-] as const satisfies readonly TabItem[];
-
-/**
- * Every other module, in the web sidebar's groups (Payments, Products, Other).
- * They live behind the bar's expand button; whichever was opened last takes
- * the bar's fourth slot (Support until then, as in the design).
- */
-const MODULE_TABS = [
+  // Pine AI agents (web: Agents in the phone's bottom bar).
+  { key: 'agents', href: '/agents', label: 'Agents', icon: 'squares-four', focusedIcon: 'squares-four-fill', svg: NAV_SVG.agents },
+  { key: 'guide', href: '/guide', label: 'Guide', icon: 'sparkle', focusedIcon: 'sparkle-fill', svg: NAV_SVG.guide },
   { key: 'refunds', href: '/refunds', label: 'Refunds', icon: 'arrow-u-up-left', focusedIcon: 'arrow-u-up-left-fill', svg: NAV_SVG.refunds, scoped: true },
   { key: 'disputes', href: '/disputes', label: 'Disputes', icon: 'gavel', focusedIcon: 'gavel-fill', svg: NAV_SVG.disputes, scoped: true },
-  { key: 'reports', href: '/reports', label: 'MDR reports', title: 'Reports', icon: 'file', focusedIcon: 'file-fill', svg: NAV_SVG.reports, scoped: true },
+  { key: 'reports', href: '/reports', label: 'MPR', title: 'Reports', icon: 'file', focusedIcon: 'file-fill', svg: NAV_SVG.reports, scoped: true },
   { key: 'terminal-devices', href: '/terminal-devices', label: 'In-store devices', slotLabel: 'Devices', icon: 'cash-register', focusedIcon: 'cash-register-fill' },
   { key: 'payment-links', href: '/payment-links', label: 'Payment links', icon: 'link-simple', focusedIcon: 'link-simple-fill' },
   { key: 'stores', href: '/stores', label: 'Stores', title: 'Manage stores', icon: 'storefront', focusedIcon: 'storefront-fill' },
   { key: 'users', href: '/users', label: 'Users', title: 'Users & roles', icon: 'users', focusedIcon: 'users-fill' },
   { key: 'support', href: '/support', label: 'Support', icon: 'chat-centered-text', focusedIcon: 'chat-centered-text-fill', svg: NAV_SVG.support },
+  // The store's UPI QR (profile → Accept payments), a tab on GD Electronics' floating bar.
+  { key: 'upi', href: '/upi', label: 'UPI', icon: 'qr-code', focusedIcon: 'qr-code' },
 ] as const satisfies readonly TabItem[];
 
-const ALL_TABS: readonly TabItem[] = [...FIXED_TABS, ...MODULE_TABS];
+type TabKey = (typeof TABS)[number]['key'];
+type ModuleKey = TabKey;
 
 /**
- * The modules the bar offers: the selected one takes the fourth slot, and the
- * expanded More shows the other three (Refunds, Disputes, MDR reports while
- * Support is in the slot). The remaining modules keep their pages but aren't
- * in the bar.
+ * The bar: three fixed items, a swappable slot and More (five items at most,
+ * user decision). Default (Figma 6470:1236): Overview, Payments, Settlement
+ * fixed; the slot is one of Agents (default), Guide, Support, Refunds,
+ * Disputes, MPR, and the expanded More shows the rest. With
+ * AI_FIRST_NAV, Agents and Guide are fixed instead and Payments and
+ * Settlement join the slot's pool (Payments by default), since Overview
+ * already leads into both. The modules outside the pool (devices, stores,
+ * users, payment links) keep their pages but are reached from the profile.
  */
-const BAR_MODULES = ['refunds', 'disputes', 'reports', 'support'] as const satisfies readonly ModuleKey[];
-const inBar = (key: ModuleKey | undefined): key is (typeof BAR_MODULES)[number] => !!key && (BAR_MODULES as readonly string[]).includes(key);
+type NavLayout = {
+  /** Pages that always have the bar: its fixed items (and Guide's own button on the floating bar). */
+  fixed: readonly TabKey[];
+  /** The bar's items in order; 'slot' marks where the swappable module sits. More always ends the bar. */
+  order: readonly (TabKey | 'slot')[];
+  /** The modules that can take the slot (the first by default); the expanded More shows the rest. Empty: no slot and no More. */
+  pool: readonly TabKey[];
+  /** The floating bar (the Osmosis app's) instead of the docked one. */
+  floating: boolean;
+  /** Floating only: Guide on its own round orb beside the bar. */
+  guide?: boolean;
+  /** Labels this bar shows instead of the tabs' own (e.g. Home for Overview). */
+  labels?: Partial<Record<TabKey, string>>;
+};
+
+const DOCKED_NAV: NavLayout = AI_FIRST_NAV
+  ? {
+      fixed: ['index', 'agents', 'guide'],
+      order: ['index', 'agents', 'guide', 'slot'],
+      pool: ['payments', 'settlements', 'support', 'refunds', 'disputes', 'reports'],
+      floating: false,
+    }
+  : {
+      fixed: ['index', 'payments', 'settlements'],
+      order: ['index', 'payments', 'settlements', 'slot'],
+      pool: ['agents', 'guide', 'support', 'refunds', 'disputes', 'reports'],
+      floating: false,
+    };
+
+/** Most items the floating bar holds (More included): five across the screen, four beside the Guide orb. */
+const FLOATING_CAPACITY = 5;
+const FLOATING_CAPACITY_WITH_GUIDE = 4;
+
+/**
+ * Trial for merchants with `floatingNav`, after the Osmosis app: a floating
+ * bar of Home (Overview), Agents, MPR, UPI and Support, with Guide on its own
+ * orb beside the bar. Merchants without Guide or Agents drop them. When the
+ * options fit the bar (five, or four beside the orb) they're all shown and
+ * there's no More; otherwise the bar leads with the first ones, then the
+ * swappable slot and More (an arrow), which grows the bar in place to the
+ * slot's other modules, swapping exactly as on the docked bar.
+ *   GD Electronics (Guide, Agents): Home, Agents, [MPR], More (UPI, Support) + orb.
+ *   Croma (Agents, no Guide): Home, Agents, MPR, UPI, Support.
+ *   Sangeetha Mobiles (neither): Home, MPR, UPI, Support.
+ *   Poorvika (Guide, no Agents): Home, MPR, UPI, Support + orb.
+ */
+function floatingLayout({ guide, agents }: { guide: boolean; agents: boolean }): NavLayout {
+  const options: TabKey[] = ['index', ...(agents ? (['agents'] as const) : []), 'reports', 'upi', 'support'];
+  const capacity = guide ? FLOATING_CAPACITY_WITH_GUIDE : FLOATING_CAPACITY;
+  const orb: TabKey[] = guide ? ['guide'] : [];
+  // As the Osmosis app's bar.
+  const labels = { index: 'Home' };
+  if (options.length <= capacity) return { fixed: [...options, ...orb], order: options, pool: [], floating: true, guide, labels };
+  // Room for the leading items, the slot and More.
+  const lead = options.slice(0, capacity - 2);
+  return { fixed: [...lead, ...orb], order: [...lead, 'slot'], pool: options.slice(capacity - 2), floating: true, guide, labels };
+}
+
+const FLOATING_LAYOUTS = new Map<string, NavLayout>();
+
+/** The current merchant's bar. */
+function useNavLayout() {
+  const floating = useBusiness().organisation.floatingNav;
+  if (!floating) return DOCKED_NAV;
+  const key = `${floating.guide}-${floating.agents}`;
+  if (!FLOATING_LAYOUTS.has(key)) FLOATING_LAYOUTS.set(key, floatingLayout(floating));
+  return FLOATING_LAYOUTS.get(key)!;
+}
+
+/** Whether the current merchant has Agents and Guide (every merchant except some on the floating bar trial). */
+export function useAiProducts() {
+  const floating = useBusiness().organisation.floatingNav;
+  return { agents: floating?.agents ?? true, guide: floating?.guide ?? true };
+}
+
+const ALL_TABS: readonly TabItem[] = TABS;
+const tabFor = (key: TabKey): TabItem => TABS.find((item) => item.key === key)!;
+
+const inBar = (layout: NavLayout, key: TabKey | undefined): key is TabKey => !!key && layout.pool.includes(key);
 
 /** Modules the bar doesn't offer: reached from the profile, so their header leads with Back (see profile-return). */
-const isProfilePage = (key: TabKey) => MODULE_TABS.some((item) => item.key === key) && !inBar(key as ModuleKey);
-
-type TabKey = (typeof FIXED_TABS)[number]['key'] | ModuleKey;
-type ModuleKey = (typeof MODULE_TABS)[number]['key'];
+const isProfilePage = (layout: NavLayout, key: TabKey) => !layout.fixed.includes(key) && !inBar(layout, key);
 
 const OVERFLOW_TITLE = 'More';
 
@@ -88,10 +170,10 @@ const OVERFLOW_TITLE = 'More';
 const NavBarHeightContext = createContext<(height: number) => void>(() => {});
 
 /** The module in the navigation bar's fourth slot, shared by every tab's bar. */
-const ModuleSlotContext = createContext<{ slot: ModuleKey; setSlot: (key: ModuleKey) => void }>({ slot: 'support', setSlot: () => {} });
+const ModuleSlotContext = createContext<{ slot: ModuleKey; setSlot: (key: ModuleKey) => void }>({ slot: DOCKED_NAV.pool[0], setSlot: () => {} });
 
 function moduleAt(pathname: string) {
-  return MODULE_TABS.find((item) => item.href === pathname)?.key;
+  return TABS.find((item) => item.href === pathname)?.key;
 }
 
 /**
@@ -161,16 +243,17 @@ function Shell() {
     });
     return () => subscription.remove();
   });
+  const navLayout = useNavLayout();
   const [slot, setSlot] = useState<ModuleKey>(() => {
     const opened = moduleAt(pathname);
-    return inBar(opened) ? opened : 'support';
+    return inBar(navLayout, opened) ? opened : (navLayout.pool[0] ?? 'index');
   });
   // Opening a module by any route (e.g. an Overview quick action) also puts it in the slot.
   const [lastPathname, setLastPathname] = useState(pathname);
   if (pathname !== lastPathname) {
     setLastPathname(pathname);
     const opened = moduleAt(pathname);
-    if (inBar(opened)) setSlot(opened);
+    if (inBar(navLayout, opened)) setSlot(opened);
     // Left the profile's page some other way (not its Back): the profile is done with too.
     if (profilePage && pathname !== profilePage && !pathname.startsWith(`${profilePage}/`)) {
       setProfilePage(null);
@@ -301,10 +384,12 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
   const reportNavBarHeight = useContext(NavBarHeightContext);
   const { slot, setSlot } = useContext(ModuleSlotContext);
   const headerActions = useHeaderActionsStore();
-  const item: TabItem = ALL_TABS.find((entry) => entry.key === tab) ?? FIXED_TABS[0];
+  const item: TabItem = ALL_TABS.find((entry) => entry.key === tab) ?? tabFor('index');
+  const navLayout = useNavLayout();
+  const aiProducts = useAiProducts();
   const [navHeight, setNavHeight] = useState(0);
   // Pages opened from the profile (devices, stores, users, payment links) are inner pages: Back, no navigation bar.
-  const showNav = !isProfilePage(tab);
+  const showNav = !isProfilePage(navLayout, tab);
   const bottomInset = useSafeAreaInsets().bottom;
   useEffect(() => {
     if (!showNav) reportNavBarHeight(0);
@@ -313,6 +398,11 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
   const [navHidden, setNavHidden] = useState(false);
   const [modulesOpen, setModulesOpen] = useState(false);
   const profileNav = useProfileNav();
+  const nudges = useAiNudges();
+  const { markSeen } = nudges;
+  useEffect(() => {
+    if (tab === 'agents' || tab === 'guide') markSeen(tab);
+  }, [tab, markSeen]);
   const header = useCollapsingHeader();
   const { scrollY } = header;
   const [tabsHeight, setTabsHeight] = useState(0);
@@ -347,11 +437,11 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
     setModulesOpen(true);
   };
   const navigateTo = (key: string) => {
-    const module = MODULE_TABS.find((entry) => entry.key === key);
-    if (modulesOpen && module) {
-      setSlot(module.key);
+    const module = key as TabKey;
+    if (modulesOpen && inBar(navLayout, module)) {
+      setSlot(module);
       setModulesOpen(false);
-      if (module.key !== tab) setPicked(module.key);
+      if (module !== tab) setPicked(module);
       return;
     }
     setModulesOpen(false);
@@ -362,8 +452,10 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
     setPicked(null);
     router.navigate(ALL_TABS.find((entry) => entry.key === picked)?.href ?? '/');
   };
-  const slotModule: TabItem = MODULE_TABS.find((entry) => entry.key === slot) ?? MODULE_TABS[0];
+  const slotModule: TabItem = tabFor(inBar(navLayout, slot) ? slot : (navLayout.pool[0] ?? 'index'));
   const slotItem = { ...slotModule, label: slotModule.slotLabel ?? slotModule.label };
+  // Agents and Guide carry a dot until they've been opened once (see whats-new.tsx).
+  const withDot = <T extends TabItem>(destination: T) => (nudges.isNew(destination.key) ? { ...destination, badge: true } : destination);
 
   const title = item.title ?? item.label;
   // Only pages whose data follows the channel / stores get the switcher; the others (e.g. Payment links) have nothing to switch.
@@ -371,8 +463,13 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
   const hasTabs = screenTabs !== null;
   const scopeLine = useScopeLine(scope);
 
+  // Glass Home trial (Figma 8489:51790): a lime wash behind the page and the avatar + scope pill bar.
+  const glass = tab === 'index' && Boolean(business.organisation.glassHome);
+  const initials = CURRENT_USER.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      {glass ? <GlassBackground /> : null}
       <View style={{ flex: 1 }}>
         {/* Without the bar, content only needs to clear the home indicator. */}
         <TabNavBarContext.Provider value={{ height: showNav ? navHeight : bottomInset, hidden, onScroll, openModules }}>
@@ -384,10 +481,22 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
       </View>
 
       {/* Over the page, which scrolls up under it. */}
-      <AppHeader
+      {glass ? (
+        <GlassHomeHeader
+          onLayout={header.onBarLayout}
+          initials={initials}
+          avatar={CURRENT_USER.avatar}
+          avatarLabel={`${CURRENT_USER.name}, ${CURRENT_USER.roleLabel}`}
+          scope={business.scopeText(true)}
+          onPressScope={openScopeSwitcher}
+          onPressAvatar={profileNav.open}
+          unreadCount={notifications.unread}
+          scrollY={scrollY}
+        />
+      ) : <AppHeader
         onLayout={header.onBarLayout}
         // Modules outside the bar (devices, stores, users, payment links) are opened from the profile: Back returns there.
-        leading={isProfilePage(tab) ? <BackButton fallbackHref="/" /> : undefined}
+        leading={isProfilePage(navLayout, tab) ? <BackButton fallbackHref="/" /> : undefined}
         user={tab === 'index' ? CURRENT_USER : undefined}
         title={title}
         context={scope ?? business.organisation.name}
@@ -400,11 +509,11 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
         contextHighlight={scopeLine.highlight}
         // Overview ends with the profile (notifications are inside it); the other tabs show their page's own actions.
         trailing={tab === 'index' ? undefined : <HeaderActionsSlot store={headerActions} tinted />}
-        // Support's lime glow runs up behind the bar (Figma 7228:156447); the white comes in once the page scrolls.
+        // Support's (and Guide's) lime glow runs up behind the bar (Figma 7228:156447); the white comes in once the page scrolls.
         surfaceOpacity={
-          tab === 'support' && APP_PAGE_LAYOUT ? scrollY.interpolate({ inputRange: [0, 48], outputRange: [0, 1], extrapolate: 'clamp' }) : 1
+          (tab === 'support' || tab === 'guide') && APP_PAGE_LAYOUT ? scrollY.interpolate({ inputRange: [0, 48], outputRange: [0, 1], extrapolate: 'clamp' }) : 1
         }
-      />
+      />}
       {screenTabs ? (
         // Docked under the header, on the same white.
         <View
@@ -422,16 +531,19 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
           pointerEvents="box-none"
           style={[styles.navBar, { transform: [{ translateY: hidden.interpolate({ inputRange: [0, 1], outputRange: [0, navHeight] }) }] }]}>
           <NavigationBar
-            destinations={[...FIXED_TABS, slotItem]}
+            destinations={navLayout.order.map((key) => (key === 'slot' ? slotItem : { ...tabFor(key), label: navLayout.labels?.[key] ?? tabFor(key).label })).map(withDot)}
             activeKey={picked ?? tab}
             onChange={navigateTo}
-            overflow={{
+            // The floating bar (GD Electronics' trial) keeps Guide on its own round button beside it.
+            variant={navLayout.floating ? 'floating' : 'docked'}
+            detached={navLayout.guide ? withDot(tabFor('guide')) : undefined}
+            // No More when every option fits the bar.
+            overflow={navLayout.pool.length === 0 ? undefined : {
               title: OVERFLOW_TITLE,
               // Five to a row, so the grid takes the bar's short labels too (e.g. Devices).
-              destinations: MODULE_TABS.filter((module) => inBar(module.key) && module.key !== slot).map((module: TabItem) => ({
-                ...module,
-                label: module.slotLabel ?? module.label,
-              })),
+              destinations: navLayout.pool.filter((key) => key !== slotModule.key).map(tabFor).map((module) =>
+                withDot({ ...module, label: module.slotLabel ?? module.label }),
+              ),
               expanded: modulesOpen,
               onExpandedChange: setModulesOpen,
               onCollapsed: onModulesCollapsed,
@@ -443,6 +555,8 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
           />
         </Animated.View>
       ) : null}
+      {/* Each launch, Overview (where the app always opens) announces Agents and Guide (see whats-new.tsx), for merchants that have both. */}
+      {showNav && tab === 'index' && aiProducts.agents && aiProducts.guide ? <WhatsNew /> : null}
     </View>
   );
 }

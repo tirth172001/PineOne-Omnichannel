@@ -25,6 +25,8 @@ type BusinessSwitcherProps = {
   onApply: (scope: BusinessScope) => void;
   /** Only Overview offers "All channels"; channel-split pages pick In-store or Online. */
   allowAllChannels?: boolean;
+  /** The merchant is onboarded on this channel only: it's the one option. */
+  onlyChannel?: 'in-store' | 'online';
 };
 
 const CHANNEL_DESCRIPTIONS: Record<ChannelFilter, string> = {
@@ -68,7 +70,7 @@ const APP_CHANNELS: Record<ChannelFilter, { title: string; description: string; 
  * Select all, a search, and each store a bordered card with a checkbox. No
  * store ticked means every store. Apply fills the foot.
  */
-function AppBusinessSwitcher({ visible, onDismiss, shops, scope, onApply, allowAllChannels = true }: BusinessSwitcherProps) {
+function AppBusinessSwitcher({ visible, onDismiss, shops, scope, onApply, allowAllChannels = true, onlyChannel }: BusinessSwitcherProps) {
   const theme = useTheme();
   const { height: windowHeight } = useWindowDimensions();
   const [draft, setDraft] = useState<BusinessScope>(scope);
@@ -81,7 +83,7 @@ function AppBusinessSwitcher({ visible, onDismiss, shops, scope, onApply, allowA
       setQuery('');
     }
   }
-  const channels = CHANNEL_OPTIONS.filter((option) => allowAllChannels || option.value !== 'all');
+  const channels = CHANNEL_OPTIONS.filter((option) => (onlyChannel ? option.value === onlyChannel : allowAllChannels || option.value !== 'all'));
   const storesApply = draft.channel !== 'online';
   const shown = shops.filter((shop) => !query.trim() || `${shop.name} ${shop.address}`.toLowerCase().includes(query.trim().toLowerCase()));
   const toggle = (id: string) =>
@@ -207,7 +209,7 @@ const appStyles = StyleSheet.create({
   applyLabel: { fontFamily: Fonts.medium, fontSize: 14 },
 });
 
-function ClassicBusinessSwitcher({ visible, onDismiss, shops, scope, onApply, allowAllChannels = true }: BusinessSwitcherProps) {
+function ClassicBusinessSwitcher({ visible, onDismiss, shops, scope, onApply, allowAllChannels = true, onlyChannel }: BusinessSwitcherProps) {
   const theme = useTheme();
   const { height: windowHeight } = useWindowDimensions();
   const [draft, setDraft] = useState<BusinessScope>(scope);
@@ -217,7 +219,7 @@ function ClassicBusinessSwitcher({ visible, onDismiss, shops, scope, onApply, al
     setWasVisible(visible);
     if (visible) setDraft(scope);
   }
-  const channels = CHANNEL_OPTIONS.filter((option) => allowAllChannels || option.value !== 'all');
+  const channels = CHANNEL_OPTIONS.filter((option) => (onlyChannel ? option.value === onlyChannel : allowAllChannels || option.value !== 'all'));
   const storesApply = draft.channel !== 'online';
   const unchanged = draft.channel === scope.channel && sameIds(draft.shopIds, scope.shopIds);
   const [pickingStores, setPickingStores] = useState(false);

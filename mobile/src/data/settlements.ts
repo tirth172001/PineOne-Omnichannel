@@ -44,7 +44,19 @@ export type SettlementRow = {
   weekendSettlementEnabled: boolean
   odsEnabled: boolean
   odsCutoff: string
+  /** Rejected payouts (status Failed): why the bank returned the money. */
+  rejection?: SettlementRejection
 }
+
+/** A payout the bank returned: the reason, as one line for the banner on the settlement (Figma Pine one Settlements 1069:10678). */
+export type SettlementRejection = { message: string }
+
+/** Return reasons in the merchant's words. The first rejected batch gets the first. */
+const SETTLEMENT_REJECTIONS: SettlementRejection[] = [
+  { message: 'Your bank account is not active. Please complete your KYC at your bank to reactivate it.' },
+  { message: 'Your bank account is closed. Please add an active bank account for settlements.' },
+  { message: 'The account holder name does not match your business name. Please update it with your bank.' },
+]
 
 export type SettlementDetailTransaction = {
   id: string
@@ -120,6 +132,8 @@ export const settlementRows: SettlementRow[] = Array.from({ length: 120 }, (_, i
   const refundAmount = Math.round(deductionsTotal * 0.24)
   const recoveryAmount = Math.round(deductionsTotal * 0.1)
   const chargebackAmount = Math.max(deductionsTotal - mdrAmount - gstAmount - platformFees - refundAmount - recoveryAmount, 0)
+  // In-store rows are every other index: halved, so they cycle through every status.
+  const status: SettlementStatus = channel === 'online' ? 'Settled' : SETTLEMENT_STATUSES[(index / 2) % SETTLEMENT_STATUSES.length]!
   return {
     ...source,
     id: `set-${index + 1}`,
@@ -135,8 +149,7 @@ export const settlementRows: SettlementRow[] = Array.from({ length: 120 }, (_, i
     chargebackAmount,
     netAmount: grossAmount - deductionsTotal,
     transactionCount: source.transactionCount + cycle * 3 + (index % 7),
-    // In-store rows are every other index: halved, so they cycle through every status.
-    status: channel === 'online' ? 'Settled' : SETTLEMENT_STATUSES[(index / 2) % SETTLEMENT_STATUSES.length]!,
+    status,
     settlementType: SETTLEMENT_TYPES[index % SETTLEMENT_TYPES.length]!,
     paymentMethod: SETTLEMENT_PAYMENT_METHODS[index % SETTLEMENT_PAYMENT_METHODS.length]!,
     acquiringBank: SETTLEMENT_BANKS[index % SETTLEMENT_BANKS.length]!,
@@ -147,6 +160,9 @@ export const settlementRows: SettlementRow[] = Array.from({ length: 120 }, (_, i
     settlementCycle: channel === 'online' ? (index % 6 === 5 ? 'T+0' : index % 4 === 1 ? 'T+2' : 'T+1') : source.settlementCycle,
     weekendSettlementEnabled: channel === 'online' ? index % 4 === 1 : source.weekendSettlementEnabled,
     odsEnabled: channel === 'online' ? index % 6 === 5 : source.odsEnabled,
+    ...(status === 'Failed'
+      ? { rejection: SETTLEMENT_REJECTIONS[Math.floor(index / 12) % SETTLEMENT_REJECTIONS.length]! }
+      : {}),
   }
 })
 

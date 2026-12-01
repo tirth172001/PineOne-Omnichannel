@@ -53,3 +53,22 @@ export const LISTING_SAMPLE_LAYOUT = false;
  */
 export const APP_PAGE_LAYOUT = true;
 
+
+/**
+ * Payment links in the app. On (Nov 23, 2026). Off would hide the Payment links row in the profile, the
+ * Overview quick action and the card on the Payments sample; the page
+ * (app/payment-links.tsx, components/products/payment-links.tsx) and its data
+ * stay either way, so this switch alone shows or hides payment links.
+ */
+export const SHOW_PAYMENT_LINKS = true;
+
+/**
+ * AI-first bottom bar (trial, Nov 25, 2026): Overview, Agents and Guide are
+ * fixed, and Payments and Settlement move into the swappable fourth slot
+ * (Payments by default) with Support, Refunds, Disputes and MPR,
+ * since Overview already leads into both. Off: Overview, Payments,
+ * Settlement fixed, with Agents in the slot by default.
+ *
+ * Files: components/app-tabs.tsx (FIXED_KEYS / BAR_MODULES).
+ */
+export const AI_FIRST_NAV = true;

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Button, FAB, IconButton, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Button, FAB, Icon, IconButton, Text, useTheme } from 'react-native-paper';
 
 import { Divider } from '@/components/shared/divider';
 import { SearchField } from '@/components/search-field';
@@ -70,6 +70,7 @@ export function SettlementDetail({ settlement }: { settlement: SettlementRow }) 
       ? [{ id: 'settled', title: 'Settled in account', timestamp: `${settlement.settlementDatePrimary}, ${settlement.settlementDateSecondary}`, tone: 'success' as const, details: [] }]
       : []),
   ];
+  const rejection = settlement.rejection;
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -130,7 +131,7 @@ export function SettlementDetail({ settlement }: { settlement: SettlementRow }) 
         <CopyableValue variant="pill" value={settlement.utr} label={`UTR: ${settlement.utr}`} />
       </View>
       <Text variant="bodyMedium" style={[styles.meta, muted]}>
-        Settled to: {settlement.bankName} bank, {settlement.accountLabel}
+        {rejection ? 'Bank details' : 'Settled to'}: {settlement.bankName} bank, {settlement.accountLabel}
       </Text>
     </View>
   ) : (
@@ -197,7 +198,8 @@ export function SettlementDetail({ settlement }: { settlement: SettlementRow }) 
           )}
         </Animated.View>
       )}
-      footer={
+      // A failed payout has no MPR to download.
+      footer={settlement.status === 'Failed' ? undefined : (
         <Button
           mode="contained"
           icon={APP_PAGE_LAYOUT ? undefined : 'download-simple'}
@@ -208,9 +210,16 @@ export function SettlementDetail({ settlement }: { settlement: SettlementRow }) 
           labelStyle={APP_PAGE_LAYOUT ? styles.appFooterLabel : undefined}>
           {APP_PAGE_LAYOUT ? 'Download MPR report' : 'Download MPR'}
         </Button>
-      }>
+      )}>
       {/* One card per segment, evenly spaced (same layout as Transaction details). */}
       <View style={styles.cards} onLayout={(event) => setCardsTop(event.nativeEvent.layout.y)}>
+        {/* A rejected payout: the bank's reason in the detail-page banner, styled like Dispute details' (Figma 7464:60127): a borderless white card with a red bank icon. */}
+        {rejection ? (
+          <View style={[styles.rejectBanner, { backgroundColor: theme.colors.surface }]} accessibilityRole="alert">
+            <Icon source="bank" size={16} color={theme.colors.error} />
+            <Text variant="bodyMedium" style={styles.flex}>{rejection.message}</Text>
+          </View>
+        ) : null}
         {APP_PAGE_LAYOUT ? <ActivityTimeline events={activity} carded /> : null}
         <SectionCard
           title={APP_PAGE_LAYOUT ? 'Deductions' : 'Amount breakdown'}
@@ -298,6 +307,7 @@ const SEARCH_PADDING = 8;
 const SEARCH_INNER_RADIUS = concentric(Shape.max, SEARCH_PADDING);
 
 const styles = StyleSheet.create({
+  rejectBanner: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 12, borderRadius: Shape.max },
   hero: { gap: 10, alignItems: 'center', paddingBottom: 8 },
   bankTile: { width: 36, height: 36, borderRadius: Shape.small, alignItems: 'center', justifyContent: 'center' },
   heroPills: { flexDirection: 'row', alignItems: 'center', gap: 8 },

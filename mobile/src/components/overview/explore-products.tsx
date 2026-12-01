@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
 import { APP_PAGE_LAYOUT } from '@/constants/experiments';
@@ -18,7 +18,7 @@ const CARD_GAP = 8;
  * four product promo banners in a horizontal scroll. Banners are the web
  * app's own images (public/images/overview-products), the same as the design's.
  */
-export function ExploreProducts(props: { onPressViewAll?: () => void; onPressBanner?: (id: string) => void }) {
+export function ExploreProducts(props: { onPressViewAll?: () => void; onPressBanner?: (id: string) => void; /** The card's surface (app pages), e.g. the glass Home's frosted card. */ cardStyle?: StyleProp<ViewStyle>; /** The banners' corners (glass Home: 14). */ bannerRadius?: number }) {
   return APP_PAGE_LAYOUT ? <ExploreProductsCard {...props} /> : <ExploreProductsRow {...props} />;
 }
 
@@ -27,13 +27,13 @@ export function ExploreProducts(props: { onPressViewAll?: () => void; onPressBan
  * with the title and View all, one banner at a time across the card's width,
  * paged, and dots under it saying which.
  */
-function ExploreProductsCard({ onPressViewAll, onPressBanner }: { onPressViewAll?: () => void; onPressBanner?: (id: string) => void }) {
+function ExploreProductsCard({ onPressViewAll, onPressBanner, cardStyle, bannerRadius }: { onPressViewAll?: () => void; onPressBanner?: (id: string) => void; cardStyle?: StyleProp<ViewStyle>; /** The banners' corners (glass Home: 14). */ bannerRadius?: number }) {
   const theme = useTheme();
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
   const step = width + CARD_GAP;
   return (
-    <View style={[styles.card, { backgroundColor: theme.colors.surface }]}>
+    <View style={[styles.card, { backgroundColor: theme.colors.surface }, cardStyle]}>
       <View style={styles.cardHeader}>
         <Text style={[styles.title, { color: theme.colors.onSurface }]} accessibilityRole="header">
           Explore products
@@ -63,7 +63,7 @@ function ExploreProductsCard({ onPressViewAll, onPressBanner }: { onPressViewAll
                 accessibilityRole="button"
                 accessibilityLabel={banner.alt}
                 borderless
-                style={[styles.cardBanner, { width, height: Math.round((width * BANNER_HEIGHT) / BANNER_WIDTH) }]}>
+                style={[styles.cardBanner, bannerRadius != null && { borderRadius: bannerRadius }, { width, height: Math.round((width * BANNER_HEIGHT) / BANNER_WIDTH) }]}>
                 <Image source={banner.image} style={styles.image} contentFit="cover" accessibilityIgnoresInvertColors />
               </TouchableRipple>
             ))}

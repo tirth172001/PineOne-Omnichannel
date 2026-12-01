@@ -28,6 +28,7 @@ export function ScopeSwitcherProvider({ children }: { children: ReactNode }) {
         scope={{ shopIds: business.shopIds, channel: allowAllChannels ? business.channel : business.specificChannel }}
         onApply={(scope) => business.applyScope({ organisationId: business.organisation.id, ...scope })}
         allowAllChannels={allowAllChannels}
+        onlyChannel={business.organisation.onlyChannel}
       />
     </ScopeSwitcherContext.Provider>
   );
