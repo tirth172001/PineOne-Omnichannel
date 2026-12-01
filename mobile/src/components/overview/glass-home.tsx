@@ -190,13 +190,102 @@ function GlassDaySwitch({ value, onChange, label }: { value: OverviewDay; onChan
   );
 }
 
-function GlassCardHeader({ title, day, onDayChange, switchLabel }: { title: string; day: OverviewDay; onDayChange?: (day: OverviewDay) => void; switchLabel: string }) {
+function GlassCardHeader({
+  title,
+  day = 'today',
+  onDayChange,
+  switchLabel = '',
+  trailing,
+}: {
+  title: string;
+  day?: OverviewDay;
+  onDayChange?: (day: OverviewDay) => void;
+  switchLabel?: string;
+  /** In place of the day switch, e.g. a page's date pill. */
+  trailing?: ReactNode;
+}) {
   return (
     <View style={styles.cardHeader}>
       <Text accessibilityRole="header" numberOfLines={1} style={styles.cardTitle}>
         {title.toUpperCase()}
       </Text>
-      {onDayChange ? <GlassDaySwitch value={day} onChange={onDayChange} label={switchLabel} /> : null}
+      {trailing ?? (onDayChange ? <GlassDaySwitch value={day} onChange={onDayChange} label={switchLabel} /> : null)}
+    </View>
+  );
+}
+
+/**
+ * A glass page's answer card (Payments' total volume, and the pages after
+ * it): the title with the period control beside it, then the total centred
+ * in Allo with its line, the same as Home's cards.
+ */
+export function GlassPeriodHero({ title, amount, line, period }: { title: string; amount: number; line: string; period?: ReactNode }) {
+  return (
+    <GlassCard>
+      <GlassCardHeader title={title} trailing={period} />
+      <GlassHero amount={amount} line={line} />
+    </GlassCard>
+  );
+}
+
+/**
+ * The top bar of a glass page other than Home: Back (on pages outside the
+ * bar) as a frosted circle, the page's name centred with the store / channel
+ * scope under it (opening the switcher), and the page's own actions at the
+ * end. Clear at the top; the wash fades in behind it once the page scrolls.
+ */
+export function GlassPageHeader({
+  title,
+  scope,
+  onPressScope,
+  leading,
+  trailing,
+  scrollY,
+  onLayout,
+}: {
+  title: string;
+  scope?: string;
+  onPressScope?: () => void;
+  leading?: ReactNode;
+  trailing?: ReactNode;
+  scrollY: Animated.Value;
+  onLayout?: (event: LayoutChangeEvent) => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  const backdrop = scrollY.interpolate({ inputRange: [0, 24], outputRange: [0, 1], extrapolate: 'clamp' });
+  return (
+    <View onLayout={onLayout} style={[styles.header, { paddingTop: insets.top }]}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.headerBackdrop, { opacity: backdrop }]}>
+        <GlassBackground height={window.height} />
+      </Animated.View>
+      <View style={styles.headerRow}>
+        {/* Equal ends keep the title centred on the screen. */}
+        <View style={styles.pageHeaderEnd}>{leading}</View>
+        <View style={styles.pageHeaderTitle}>
+          <Text accessibilityRole="header" numberOfLines={1} style={styles.pageTitle}>
+            {title}
+          </Text>
+          {scope ? (
+            <TouchableRipple
+              onPress={onPressScope}
+              disabled={!onPressScope}
+              borderless
+              accessibilityRole="button"
+              accessibilityLabel={`${scope}. Switch store or channel`}
+              hitSlop={{ top: 6, bottom: 6 }}
+              style={styles.pageScope}>
+              <View style={styles.pageScopeRow}>
+                <Text numberOfLines={1} style={styles.pageScopeLabel}>
+                  {scope}
+                </Text>
+                {onPressScope ? <Icon source="caret-down" size={12} color={MUTED} /> : null}
+              </View>
+            </TouchableRipple>
+          ) : null}
+        </View>
+        <View style={[styles.pageHeaderEnd, styles.pageHeaderTrailing]}>{trailing}</View>
+      </View>
     </View>
   );
 }
@@ -444,6 +533,24 @@ function CountPill({ count, color }: { count: number; color: string }) {
   );
 }
 
+/** The frosted card face, for cards built elsewhere (a listing's records): clip inside this, put glassCardStyle's shadow outside. */
+export const glassCardFace = {
+  borderRadius: GLASS_RADIUS,
+  backgroundColor: 'rgba(255,255,255,0.86)',
+  borderWidth: 1,
+  borderColor: 'rgba(255,255,255,0.9)',
+} as const;
+
+/** The frosted card's soft green-tinted lift alone, for a wrapper around glassCardFace. */
+export const glassCardShadow = {
+  borderRadius: GLASS_RADIUS,
+  shadowColor: '#1f3b0d',
+  shadowOpacity: 0.06,
+  shadowRadius: 10,
+  shadowOffset: { width: 0, height: 6 },
+  elevation: 2,
+} as const;
+
 /** The frosted card look, for cards built elsewhere (Explore products). */
 export const glassCardStyle = {
   borderRadius: GLASS_RADIUS,
@@ -481,6 +588,13 @@ const styles = StyleSheet.create({
   scope: { flex: 1, paddingLeft: 14, paddingRight: 12, backgroundColor: 'rgba(255,255,255,0.55)' },
   scopeLabel: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, letterSpacing: -0.21, color: '#262626' },
 
+  pageHeaderEnd: { width: 40, minHeight: 40, justifyContent: 'center' },
+  pageHeaderTrailing: { alignItems: 'flex-end' },
+  pageHeaderTitle: { flex: 1, alignItems: 'center', minWidth: 0 },
+  pageTitle: { fontFamily: Fonts.semiBold, fontSize: 16, lineHeight: 22, color: INK },
+  pageScope: { borderRadius: 8, paddingHorizontal: 6 },
+  pageScopeRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  pageScopeLabel: { flexShrink: 1, fontFamily: Fonts.regular, fontSize: 13, lineHeight: 18, color: MUTED },
   cardShadow: { borderRadius: GLASS_RADIUS, shadowColor: '#1f3b0d', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
   card: {
     borderRadius: GLASS_RADIUS,

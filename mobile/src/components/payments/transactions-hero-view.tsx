@@ -4,8 +4,10 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Icon, Text, useTheme } from 'react-native-paper';
 
 import { ListingCard } from '@/components/listing-hero/listing-card';
+import { useGlassPage } from '@/components/app-tabs';
 import { AnswerHero, HERO_OVERLAP } from '@/components/listing-hero/answer-hero';
-import { type RangeValue, rangePhrase, resolveRange } from '@/components/listing-hero/time-scope';
+import { GlassPeriodHero, glassCardFace, glassCardShadow } from '@/components/overview/glass-home';
+import { DateButton, type RangeScope, type RangeValue, rangePhrase, resolveRange } from '@/components/listing-hero/time-scope';
 import { DayGroupedList, dayTotals, displayTimestamp, groupByDay, sortNewestFirst } from '@/components/shared/day-groups';
 import { EmailReportSheet } from '@/components/shared/email-report-sheet';
 import { LazyListFooter, useLazyList } from '@/components/shared/lazy-list';
@@ -59,6 +61,8 @@ export function TransactionsHeroView() {
   const [refundHint, setRefundHint] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
   const lazy = useLazyList();
+  // Glass trial merchants: Home's frosted cards and Allo total (see glass-home.tsx).
+  const glass = useGlassPage('payments');
 
   // "Find a payment" / "Refund a payment" from Overview: refunds start from a successful payment.
   const [lastFocusRequest, setLastFocusRequest] = useState<string | undefined>();
@@ -131,9 +135,26 @@ export function TransactionsHeroView() {
   const phrase = rangePhrase(period);
   const noun = { one: 'payment', other: 'payments' };
 
+  const periodScope: RangeScope = {
+    kind: 'range',
+    subject: 'payments',
+    presets: ['today', 'yesterday', '7d', '30d'],
+    value: period,
+    onChange: resetList(setPeriod),
+    allowCustom: true,
+    maxDays: 90,
+  };
+
   return (
-    <View style={styles.container}>
-      <AnswerHero
+    <View style={[styles.container, glass && styles.glassContainer]}>
+      {glass ? (
+        <GlassPeriodHero
+          title="Total volume"
+          amount={collected}
+          line={periodRows.length ? `${formatCount(periodRows.length)} ${periodRows.length === 1 ? 'payment' : 'payments'} collected` : `No payments ${phrase}`}
+          period={<DateButton scope={periodScope} glass />}
+        />
+      ) : <AnswerHero
         views={[
           {
             key: 'collected',
@@ -155,11 +176,12 @@ export function TransactionsHeroView() {
             },
           },
         ]}
-      />
+      />}
 
       <ListingCard
-        // Rides up over the hero's foot, so the answer and the records join without a seam.
-        style={styles.overHero}
+        // Rides up over the hero's foot, so the answer and the records join without a seam; on glass, its own frosted card.
+        style={glass ? glassCardShadow : styles.overHero}
+        cardStyle={glass ? glassCardFace : undefined}
         // The list follows the hero's period, so it says which.
         periodPhrase={phrase}
         notice={
@@ -233,6 +255,8 @@ export function TransactionsHeroView() {
 
 const styles = StyleSheet.create({
   container: { gap: 16 },
+  // Glass pages: 16 from the screen's edges, as Home (the tab content is padded 8).
+  glassContainer: { marginHorizontal: 8 },
   // The container's gap plus the hero's open foot.
   overHero: { marginTop: -(16 + HERO_OVERLAP) },
   flex: { flex: 1 },

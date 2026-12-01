@@ -46,6 +46,8 @@ type ListingCardProps = {
   notice?: ReactNode;
   /** e.g. pulling the card up over the hero's foot. */
   style?: StyleProp<ViewStyle>;
+  /** The records card's own face, e.g. the glass pages' frosted card (see glassCardFace). */
+  cardStyle?: StyleProp<ViewStyle>;
   /** The page shows an AnswerHero above (listing sample: no count hero is added). */
   belowHero?: boolean;
   /** The list's title on the listing sample's sheet; defaults to "All {noun}". */
@@ -116,6 +118,7 @@ function ClassicListingCard({
   time,
   notice,
   style,
+  cardStyle,
   children,
 }: ListingCardProps) {
   const theme = useTheme();
@@ -131,7 +134,7 @@ function ClassicListingCard({
     <View style={[!APP_PAGE_LAYOUT && styles.lift, APP_PAGE_LAYOUT && styles.appStack, style]}>
       {/* The app pages (Figma 7249:191734) put the list's dates above it, as the full-width pill. */}
       {APP_PAGE_LAYOUT && time ? <DateButton scope={time} wide /> : null}
-      <View style={[styles.card, { backgroundColor: theme.colors.surface }]}>
+      <View style={[styles.card, { backgroundColor: theme.colors.surface }, cardStyle]}>
         <View style={styles.toolbar}>
           <View style={styles.searchRow}>
             <View style={styles.flex}>

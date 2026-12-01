@@ -6,8 +6,8 @@ import { useTheme } from 'react-native-paper';
 
 import { HeaderActionsProvider, HeaderActionsSlot, useHeaderActionsStore } from '@/components/header-actions';
 import { useAiNudges, WhatsNew } from '@/components/whats-new';
-import { AppHeader, BackButton, useCollapsingHeader } from '@/components/page-header';
-import { GlassBackground, GlassHomeHeader } from '@/components/overview/glass-home';
+import { AppHeader, BackButton, GlassBackButton, useCollapsingHeader } from '@/components/page-header';
+import { GlassBackground, GlassHomeHeader, GlassPageHeader } from '@/components/overview/glass-home';
 import { ScopeIntroProvider, useScopeLine } from '@/components/scope-intro';
 import { ScopeSwitcherProvider, useOpenScopeSwitcher } from '@/components/scope-switcher';
 import { ScreenTabs } from '@/components/screen-tabs';
@@ -375,6 +375,15 @@ export function useTabScroll(listener?: (event: NativeSyntheticEvent<NativeScrol
  * at the top (user decision). Its last item expands it in place to every
  * other module; picking one opens it once the bar has settled.
  */
+/** Pages that take the glass look for trial merchants with `glassHome`, added one at a time. */
+const GLASS_TABS = new Set<TabKey>(['index', 'payments']);
+
+/** Whether this page is on the glass look (glass trial merchant, page already converted). */
+export function useGlassPage(tab: TabKey) {
+  const glassHome = Boolean(useBusiness().organisation.glassHome);
+  return GLASS_TABS.has(tab) && glassHome;
+}
+
 export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode }) {
   const theme = useTheme();
   const business = useBusiness();
@@ -463,8 +472,8 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
   const hasTabs = screenTabs !== null;
   const scopeLine = useScopeLine(scope);
 
-  // Glass Home trial (Figma 8489:51790): a lime wash behind the page and the avatar + scope pill bar.
-  const glass = tab === 'index' && Boolean(business.organisation.glassHome);
+  // Glass trial (Figma 8489:51790): Home first, then the other pages one by one (GLASS_TABS); the rest keep the app's look.
+  const glass = GLASS_TABS.has(tab) && Boolean(business.organisation.glassHome);
   const initials = CURRENT_USER.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
 
   return (
@@ -481,7 +490,17 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
       </View>
 
       {/* Over the page, which scrolls up under it. */}
-      {glass ? (
+      {glass && tab !== 'index' ? (
+        <GlassPageHeader
+          onLayout={header.onBarLayout}
+          leading={isProfilePage(navLayout, tab) ? <GlassBackButton fallbackHref="/" /> : undefined}
+          title={title}
+          scope={scope}
+          onPressScope={scope ? openScopeSwitcher : undefined}
+          trailing={<HeaderActionsSlot store={headerActions} tinted />}
+          scrollY={scrollY}
+        />
+      ) : glass ? (
         <GlassHomeHeader
           onLayout={header.onBarLayout}
           initials={initials}

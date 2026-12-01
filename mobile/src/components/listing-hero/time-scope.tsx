@@ -103,16 +103,41 @@ export function DateButton({
   scope,
   compact = false,
   wide = false,
+  glass = false,
 }: {
   scope: RangeScope;
   /** 32dp, to sit in a row of chips. */
   compact?: boolean;
   /** The app pages' date pill (APP_PAGE_LAYOUT, Figma 7153:139359): the page's full width, 32dp, borderless white, centred. */
   wide?: boolean;
+  /** The glass pages' pill (glass Home trial): a faint ink track like Home's day switch, no border. */
+  glass?: boolean;
 }) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
   const label = rangeLabel(scope.value);
+  if (glass) {
+    return (
+      <>
+        <TouchableRipple
+          onPress={() => setOpen(true)}
+          borderless
+          hitSlop={{ top: 6, bottom: 6 }}
+          accessibilityRole="button"
+          accessibilityLabel={`${scope.subject}: ${label}. Change dates`}
+          style={styles.glassPill}>
+          <View style={styles.glassPillContent}>
+            <Icon source="calendar-blank" size={14} color="#0a0a0a" />
+            <Text numberOfLines={1} style={styles.glassPillLabel}>
+              {label}
+            </Text>
+            <Icon source="caret-down" size={12} color="#5c5c5c" />
+          </View>
+        </TouchableRipple>
+        <RangeSheet scope={scope} visible={open} onDismiss={() => setOpen(false)} />
+      </>
+    );
+  }
   return (
     <>
       <TouchableRipple
@@ -267,6 +292,9 @@ function RangeSheet({ scope, visible, onDismiss }: { scope: RangeScope; visible:
 export const TIME_CONTROL_HEIGHT = 36;
 
 const styles = StyleSheet.create({
+  glassPill: { flexShrink: 0, height: 32, borderRadius: 16, backgroundColor: 'rgba(10,10,10,0.05)' },
+  glassPillContent: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12 },
+  glassPillLabel: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: '#0a0a0a' },
   flex: { flex: 1 },
   dateButton: { borderRadius: Shape.small, borderWidth: 1, height: TIME_CONTROL_HEIGHT, justifyContent: 'center' },
   compact: { height: 32 },
