@@ -4,7 +4,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 
 import { TabChrome, useTabNavBar, useTabScroll } from '@/components/app-tabs';
 import { ExploreProducts } from '@/components/overview/explore-products';
-import { GLASS_GAP, GlassOnDemandBanner, GlassPaymentsCard, GlassSettlementCard, glassCardStyle } from '@/components/overview/glass-home';
+import { GLASS, GlassOnDemandBanner, GlassPaymentsCard, GlassSettlementCard, glassCardStyle } from '@/components/overview/glass-home';
 import { OnDemandSheet } from '@/components/payments/on-demand-sheet';
 import { OnDemandBanner } from '@/components/overview/on-demand-banner';
 import type { OverviewDay } from '@/components/overview/overview-card';
@@ -78,6 +78,9 @@ function OverviewContent() {
     const yesterday = settlementDay === 'yesterday';
     const settledDay = yesterday ? SETTLEMENT_YESTERDAY : SETTLEMENT_TODAY;
     const settled = (settledDay.pinelabs.netAmount + (hasPartner ? settledDay['partner-bank'].netAmount : 0)) * scale;
+    const settledCount = yesterday
+      ? Math.round(YESTERDAY_PAYMENTS.count * scale)
+      : Math.round((SETTLEMENT_TODAY.pinelabs.transactionsConsidered + (hasPartner ? SETTLEMENT_TODAY['partner-bank'].transactionsConsidered : 0)) * scale);
     const remaining = yesterday ? 0 : (SETTLEMENT_TODAY.pinelabs.pendingAmount + (hasPartner ? SETTLEMENT_TODAY['partner-bank'].pendingAmount : 0)) * scale;
     return (
       <View style={styles.area}>
@@ -85,7 +88,7 @@ function OverviewContent() {
           ref={attachPull}
           refreshControl={refreshControl}
           {...tabScroll.scrollProps}
-          contentContainerStyle={[styles.glassContent, { paddingTop: tabScroll.contentTop + 4, paddingBottom: 32 + navBar.height }]}>
+          contentContainerStyle={[styles.glassContent, { paddingTop: tabScroll.contentTop + GLASS.top, paddingBottom: 32 + navBar.height }]}>
           <GlassPaymentsCard
             totalAmount={totalAmount}
             count={count}
@@ -99,7 +102,7 @@ function OverviewContent() {
           />
           <GlassSettlementCard
             settled={settled}
-            line={settledDay.pinelabs.lastSettledLabel}
+            line={`${settledCount} ${settledCount === 1 ? 'payment' : 'payments'} settled • ${settledDay.pinelabs.lastSettledLabel.replace(/^Last settled (today|yesterday) at/, 'Last settled at')}`}
             remaining={remaining}
             nextPayout={SETTLEMENT_TODAY.pinelabs.nextSettlementLabel}
             day={settlementDay}
@@ -107,7 +110,7 @@ function OverviewContent() {
             onPressHistory={() => router.navigate('/settlements')}
           />
           <GlassOnDemandBanner onPress={() => setOnDemandOpen(true)} />
-          <ExploreProducts onPressViewAll={navBar.openModules} onPressBanner={navBar.openModules} cardStyle={glassCardStyle} />
+          <ExploreProducts onPressViewAll={navBar.openModules} onPressBanner={navBar.openModules} cardStyle={styles.glassExplore} bannerRadius={14} />
         </Animated.ScrollView>
         {pullIndicator}
         <OnDemandSheet visible={onDemandOpen} onDismiss={() => setOnDemandOpen(false)} />
@@ -164,6 +167,8 @@ const styles = StyleSheet.create({
   // The app pages stack every card 8dp apart and 8dp from the screen's edges.
   content: { paddingHorizontal: PAGE_PADDING, gap: APP_PAGE_LAYOUT ? PAGE_GAP : 32 },
   area: { flex: 1 },
-  glassContent: { paddingHorizontal: PAGE_PADDING, gap: GLASS_GAP },
+  glassContent: { paddingHorizontal: GLASS.page, gap: GLASS.gap },
+  // Figma 8489:51890: 12 all round and between the title and the banners.
+  glassExplore: { ...glassCardStyle, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 12, gap: 12 },
   cards: { gap: APP_PAGE_LAYOUT ? PAGE_GAP : 16 },
 });

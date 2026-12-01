@@ -485,6 +485,7 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
         <GlassHomeHeader
           onLayout={header.onBarLayout}
           initials={initials}
+          avatar={CURRENT_USER.avatar}
           avatarLabel={`${CURRENT_USER.name}, ${CURRENT_USER.roleLabel}`}
           scope={business.scopeText(true)}
           onPressScope={openScopeSwitcher}

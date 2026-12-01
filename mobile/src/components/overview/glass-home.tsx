@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { type ReactNode, useState } from 'react';
-import { Animated, LayoutAnimation, type LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, type ImageSourcePropType, LayoutAnimation, type LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -27,8 +27,14 @@ const PAISE = '#737373';
 const HAIRLINE = 'rgba(10,10,10,0.06)';
 /** Mock "as of" time for the totals, as in the design. */
 const UPDATED_AT = '9:30 AM';
-export const GLASS_RADIUS = 24;
-export const GLASS_GAP = 8;
+/**
+ * One spacing scale for the whole page (Figma 8489:51790), so every edge
+ * lines up: 16 from the screen, between cards and inside a card's header and
+ * hero; 12 for list rows; 24 above and below a hero figure.
+ */
+export const GLASS = { page: 16, gap: 16, inset: 16, row: 12, hero: 24, radius: 24, top: 8 } as const;
+export const GLASS_RADIUS = GLASS.radius;
+export const GLASS_GAP = GLASS.gap;
 
 const PINE_LABS_MARK = require('../../../assets/images/overview/pine-labs-mark.svg');
 const QR_ICON = require('../../../assets/images/overview/payment-qr.svg');
@@ -89,6 +95,7 @@ export function GlassBackground({ height }: { height?: number }) {
  */
 export function GlassHomeHeader({
   initials,
+  avatar,
   scope,
   onPressScope,
   onPressAvatar,
@@ -98,6 +105,8 @@ export function GlassHomeHeader({
   onLayout,
 }: {
   initials: string;
+  /** The user's photo; the initials show without one. */
+  avatar?: ImageSourcePropType;
   scope: string;
   onPressScope: () => void;
   onPressAvatar: () => void;
@@ -122,7 +131,7 @@ export function GlassHomeHeader({
             accessibilityRole="button"
             accessibilityLabel={`${avatarLabel}. Open profile${unreadCount ? `, ${unreadCount} unread notifications` : ''}`}
             style={[styles.avatar, styles.glassControl]}>
-            <Text style={styles.avatarInitials}>{initials}</Text>
+            {avatar ? <Image source={avatar} style={styles.avatarPhoto} contentFit="cover" accessibilityIgnoresInvertColors /> : <Text style={styles.avatarInitials}>{initials}</Text>}
           </TouchableRipple>
           {unreadCount ? <View pointerEvents="none" style={styles.avatarDot} /> : null}
         </View>
@@ -184,7 +193,7 @@ function GlassDaySwitch({ value, onChange, label }: { value: OverviewDay; onChan
 function GlassCardHeader({ title, day, onDayChange, switchLabel }: { title: string; day: OverviewDay; onDayChange?: (day: OverviewDay) => void; switchLabel: string }) {
   return (
     <View style={styles.cardHeader}>
-      <Text accessibilityRole="header" style={styles.cardTitle}>
+      <Text accessibilityRole="header" numberOfLines={1} style={styles.cardTitle}>
         {title.toUpperCase()}
       </Text>
       {onDayChange ? <GlassDaySwitch value={day} onChange={onDayChange} label={switchLabel} /> : null}
@@ -198,11 +207,11 @@ function GlassHero({ amount, line }: { amount: number; line: string }) {
   const dot = value.lastIndexOf('.');
   return (
     <View accessible accessibilityLabel={`${value}, ${line}`} style={styles.hero}>
-      <Text style={styles.heroAmount}>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.4} style={styles.heroAmount}>
         {dot === -1 ? value : value.slice(0, dot)}
         {dot === -1 ? null : <Text style={styles.heroPaise}>{value.slice(dot)}</Text>}
       </Text>
-      <Text style={styles.heroLine}>{line}</Text>
+      <Text maxFontSizeMultiplier={1.6} style={styles.heroLine}>{line}</Text>
     </View>
   );
 }
@@ -323,6 +332,7 @@ export function GlassPaymentsCard({
 
 /** SETTLEMENT (Figma 8489:51847): the day's settled total centred, what's left and the next payout, the history link. */
 export function GlassSettlementCard({
+  title = 'Net settled',
   settled,
   line,
   remaining,
@@ -331,6 +341,7 @@ export function GlassSettlementCard({
   onDayChange,
   onPressHistory,
 }: {
+  title?: string;
   settled: number;
   line: string;
   remaining: number;
@@ -341,7 +352,7 @@ export function GlassSettlementCard({
 }) {
   return (
     <GlassCard>
-      <GlassCardHeader title="Settlement" day={day} onDayChange={onDayChange} switchLabel="Settlement for" />
+      <GlassCardHeader title={title} day={day} onDayChange={onDayChange} switchLabel="Settlement for" />
       <GlassHero amount={settled} line={line} />
       <View accessible style={styles.row}>
         <Text style={styles.rowMuted}>Remaining amount</Text>
@@ -356,7 +367,7 @@ export function GlassSettlementCard({
   );
 }
 
-/** On-Demand settlement (Figma 8489:51889): white, washed indigo from the left, the mark and Settle now on top, the line under. */
+/** On-Demand settlement (Figma 8489:51889): white, washed indigo from the left; the mark, the line and Settle now in one row. */
 export function GlassOnDemandBanner({ onPress }: { onPress: () => void }) {
   const theme = useTheme();
   const wash = useSvgId('glass-on-demand');
@@ -375,11 +386,9 @@ export function GlassOnDemandBanner({ onPress }: { onPress: () => void }) {
             <Rect width={1} height={1} fill={`url(#${wash})`} />
           </Svg>
           <View style={styles.bannerContent}>
-            <View style={styles.bannerTop}>
-              <Image source={LIGHTNING} style={styles.bannerIcon} />
-              <Text style={[styles.bannerAction, { color: theme.colors.primary }]}>Settle now</Text>
-            </View>
+            <Image source={LIGHTNING} style={styles.bannerIcon} />
             <Text style={styles.bannerLabel}>{label}</Text>
+            <Text style={[styles.bannerAction, { color: theme.colors.primary }]}>Settle now</Text>
           </View>
         </View>
       </TouchableRipple>
@@ -416,7 +425,7 @@ const styles = StyleSheet.create({
   background: { position: 'absolute', top: 0, left: 0, right: 0 },
   header: { position: 'absolute', top: 0, left: 0, right: 0 },
   headerBackdrop: { overflow: 'hidden' },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: GLASS.page, paddingVertical: 12 },
   glassControl: {
     height: 40,
     borderRadius: 20,
@@ -427,10 +436,11 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },
   },
-  avatar: { width: 40, backgroundColor: 'rgba(255,255,255,0.65)' },
+  avatar: { width: 40, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.65)' },
+  avatarPhoto: { width: 40, height: 40 },
   avatarInitials: { fontFamily: Fonts.semiBold, fontSize: 14, lineHeight: 20, color: '#365314' },
   avatarDot: { position: 'absolute', top: 1, right: 1, width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: '#ffffff', backgroundColor: '#dc2626' },
-  scope: { flex: 1, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.55)' },
+  scope: { flex: 1, paddingLeft: 14, paddingRight: 12, backgroundColor: 'rgba(255,255,255,0.55)' },
   scopeLabel: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, letterSpacing: -0.21, color: '#262626' },
 
   cardShadow: { borderRadius: GLASS_RADIUS, shadowColor: '#1f3b0d', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
@@ -441,34 +451,33 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.9)',
     overflow: 'hidden',
   },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 50, paddingLeft: 16, paddingRight: 15 },
-  cardTitle: { fontFamily: Fonts.medium, fontSize: 12, lineHeight: 12, letterSpacing: 0.6, color: MUTED },
-  switch: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 16, backgroundColor: 'rgba(10,10,10,0.05)' },
-  switchTab: { height: 24, justifyContent: 'center', paddingHorizontal: 9, borderRadius: 12 },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 32 + GLASS.inset, paddingTop: GLASS.inset, paddingHorizontal: GLASS.inset },
+  cardTitle: { flexShrink: 1, fontFamily: Fonts.medium, fontSize: 12, lineHeight: 16, letterSpacing: 0.6, color: MUTED },
+  switch: { flexDirection: 'row', flexShrink: 0, gap: 4, padding: 4, borderRadius: 16, backgroundColor: 'rgba(10,10,10,0.05)' },
+  switchTab: { minHeight: 24, justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 12 },
   switchTabActive: { backgroundColor: '#ffffff', shadowColor: '#000000', shadowOpacity: 0.08, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   switchLabel: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20 },
-  hero: { alignItems: 'center', gap: 4, paddingTop: 24, paddingBottom: 24, paddingHorizontal: 16 },
-  heroAmount: { fontFamily: Fonts.figure, fontSize: 32, lineHeight: 40, letterSpacing: -0.8, color: INK, ...NUMERIC },
+  hero: { alignItems: 'center', gap: 4, paddingVertical: GLASS.hero, paddingHorizontal: GLASS.inset },
+  heroAmount: { maxWidth: '100%', fontFamily: Fonts.figure, fontSize: 32, lineHeight: 40, letterSpacing: -0.8, color: INK, ...NUMERIC },
   heroPaise: { fontFamily: Fonts.figure, fontSize: 24, letterSpacing: -0.6, color: MUTED },
   heroLine: { fontFamily: Fonts.regular, fontSize: 14, lineHeight: 18, letterSpacing: -0.35, color: MUTED, textAlign: 'center', ...NUMERIC },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 45, paddingHorizontal: 12, paddingVertical: 12, borderTopWidth: 1, borderTopColor: HAIRLINE },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 45, paddingHorizontal: GLASS.row, paddingVertical: GLASS.row, borderTopWidth: 1, borderTopColor: HAIRLINE },
   paymentRow: { paddingVertical: 10 },
   rowName: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   rowEnd: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rowIcon: { width: 20, height: 20 },
-  rowLabel: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: INK },
+  rowLabel: { flexShrink: 1, fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: INK },
   rowMuted: { fontFamily: Fonts.regular, fontSize: 14, lineHeight: 20, letterSpacing: -0.35, color: MUTED, ...NUMERIC },
   rowValue: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: INK, ...NUMERIC },
-  footer: { alignItems: 'center', justifyContent: 'center', height: 48, borderTopWidth: 1, borderTopColor: HAIRLINE },
+  footer: { alignItems: 'center', justifyContent: 'center', minHeight: 48, paddingVertical: 8, paddingHorizontal: 24, borderTopWidth: 1, borderTopColor: HAIRLINE },
   footerLabel: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20 },
   countPill: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 20, paddingLeft: 7, paddingRight: 9, borderRadius: 10, borderWidth: 1, borderColor: HAIRLINE },
   countDot: { width: 5, height: 5, borderRadius: 2.5 },
   countLabel: { fontFamily: Fonts.medium, fontSize: 10, lineHeight: 14, color: INK, ...NUMERIC },
   banner: { backgroundColor: '#ffffff', borderColor: '#ffffff' },
-  bannerContent: { gap: 16, padding: 16 },
-  bannerTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  bannerContent: { flexDirection: 'row', alignItems: 'center', gap: GLASS.inset, padding: GLASS.inset },
   bannerIcon: { width: 24, height: 24 },
   bannerAction: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, textDecorationLine: 'underline' },
-  bannerLabel: { maxWidth: 238, fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: INK },
+  bannerLabel: { flex: 1, fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: INK },
 });
 
