@@ -6,9 +6,8 @@ import { Button, Icon, Text, useTheme } from 'react-native-paper';
 import { ListingCard } from '@/components/listing-hero/listing-card';
 import { useGlassPage } from '@/components/app-tabs';
 import { AnswerHero, HERO_OVERLAP } from '@/components/listing-hero/answer-hero';
-import { GlassActions, GlassListDay, GlassListRow, GlassOpenHero, GlassSurface } from '@/components/overview/glass-home';
+import { GlassActions, GlassDayCard, GlassListDay, GlassListHeader, GlassListRow, GlassOpenHero, GlassSurface } from '@/components/overview/glass-home';
 import { FiltersButton } from '@/components/shared/filters-sheet';
-import { SearchField } from '@/components/search-field';
 import { DateButton, type RangeScope, type RangeValue, rangePhrase, resolveRange } from '@/components/listing-hero/time-scope';
 import { DayGroupedList, dayTotals, displayTimestamp, groupByDay, sortNewestFirst } from '@/components/shared/day-groups';
 import { EmailReportSheet } from '@/components/shared/email-report-sheet';
@@ -24,7 +23,7 @@ import { formatCount, formatInr } from '@/data/common';
 import { parseDisplayDate, transactionRows } from '@/data/transactions';
 import { useBusiness } from '@/hooks/use-business';
 
-import { PAY_MODE_ICON, PaymentRow } from './payment-row';
+import { PaymentRow } from './payment-row';
 import {
   type ListingMode,
   MORE_FILTER_CATEGORIES,
@@ -47,6 +46,9 @@ import {
  * only the scope and its period, never the search or filters, so its number
  * doesn't move while the list is being narrowed; the card says what's left.
  */
+/** Reicon glyphs for each pay mode on the glass pages. */
+const GLASS_MODE_ICON = { upi: 'qr', card: 'card', netbanking: 'bank' } as const;
+
 export function TransactionsHeroView() {
   const theme = useTheme();
   const { search: focusSearch, intent } = useLocalSearchParams<{ search?: string; intent?: string }>();
@@ -181,63 +183,62 @@ export function TransactionsHeroView() {
         />
         <GlassActions
           actions={[
-            { label: 'Analytics', icon: 'chart-bar', onPress: () => router.push('/payments/transactions/analytics') },
-            ...(mode === 'in-store' ? [{ label: 'Email report', icon: 'envelope-simple', onPress: () => setEmailOpen(true) }] : []),
-            { label: 'Download', icon: 'download-simple' },
-            ...(mode === 'online' ? [{ label: 'Verify IMEI', icon: 'device-mobile' }] : []),
+            { label: 'Analytics', icon: 'chart', onPress: () => router.push('/payments/transactions/analytics') },
+            ...(mode === 'in-store' ? [{ label: 'Email report', icon: 'envelope' as const, onPress: () => setEmailOpen(true) }] : []),
+            { label: 'Download', icon: 'download' },
+            ...(mode === 'online' ? [{ label: 'Verify IMEI', icon: 'mobile' as const }] : []),
           ]}
         />
-        <GlassSurface>
-          <View style={styles.glassTools}>
-            <View style={styles.flex}>
-              <SearchField
-                glass
-                value={search}
-                onChangeText={resetList(setSearch)}
-                placeholder="Search payments"
-                radius={20}
-                height={40}
-                focusRequest={focusSearch}
-              />
-            </View>
-            <FiltersButton filters={filters} glass />
-          </View>
+        {/* The records: a heading with search and filters, then one card per day with its date above it (Revolut's date groups). */}
+        <View style={styles.glassList}>
+          <GlassListHeader
+            title="Past payments"
+            search={search}
+            onSearchChange={resetList(setSearch)}
+            searchPlaceholder="Search payments"
+            focusRequest={focusSearch}
+            filters={<FiltersButton filters={filters} glass />}
+          />
           {refundHint && statusFilter === 'success' ? (
-            <View style={styles.glassHint}>
+            <GlassSurface style={styles.glassHint}>
               <Text variant="bodyMedium" style={styles.flex}>
                 Pick the payment to refund. Showing successful payments.
               </Text>
               <Button mode="text" compact onPress={() => { setRefundHint(false); resetList(setStatusFilter)('all'); }}>
                 Show all
               </Button>
-            </View>
+            </GlassSurface>
           ) : null}
           {visibleRows.length ? (
             groupByDay(visibleRows, (row) => row.date).map((group) => (
               <View key={group.day}>
                 <GlassListDay label={group.label} total={totals.get(group.day)?.amount !== undefined ? formatInr(totals.get(group.day)!.amount!).replace(/\.00$/, '') : undefined} />
-                {group.rows.map((row) => (
-                  <GlassListRow
-                    key={row.transactionId}
-                    icon={PAY_MODE_ICON[row.paymentMode]}
-                    title={row.paymentLabel}
-                    meta={row.time}
-                    status={row.status.label}
-                    tone={row.status.tone === 'failed' ? 'danger' : row.status.tone === 'processing' ? 'warning' : row.status.tone === 'success' ? 'success' : 'neutral'}
-                    amount={row.amount}
-                    onPress={() => router.push(`/payments/transactions/${row.transactionId}?channel=${mode}`)}
-                    accessibilityLabel={`${formatInr(row.amount)}, ${row.paymentLabel}, ${row.time}, ${row.status.label}`}
-                  />
-                ))}
+                <GlassDayCard>
+                  {group.rows.map((row) => (
+                    <GlassListRow
+                      key={row.transactionId}
+                      icon={GLASS_MODE_ICON[row.paymentMode]}
+                      title={row.paymentLabel}
+                      meta={row.time}
+                      status={row.status.label}
+                      tone={row.status.tone === 'failed' ? 'danger' : row.status.tone === 'processing' ? 'warning' : row.status.tone === 'success' ? 'success' : 'neutral'}
+                      amount={row.amount}
+                      onPress={() => router.push(`/payments/transactions/${row.transactionId}?channel=${mode}`)}
+                      accessibilityLabel={`${formatInr(row.amount)}, ${row.paymentLabel}, ${row.time}, ${row.status.label}`}
+                    />
+                  ))}
+                </GlassDayCard>
               </View>
             ))
           ) : (
-            <Text style={[styles.glassEmpty, { color: theme.colors.onSurfaceVariant }]}>
-              {periodRows.length ? 'No payments match. Try clearing the search or filters.' : `No payments ${phrase}.`}
-            </Text>
+            <GlassSurface>
+              <Text style={[styles.glassEmpty, { color: theme.colors.onSurfaceVariant }]}>
+                {periodRows.length ? 'No payments match. Try clearing the search or filters.' : `No payments ${phrase}.`}
+              </Text>
+            </GlassSurface>
           )}
           <LazyListFooter lazy={lazy} total={filteredRows.length} noun="payments" />
-        </GlassSurface>
+        </View>
         <EmailReportSheet visible={emailOpen} onDismiss={() => setEmailOpen(false)} />
       </View>
     );
@@ -338,8 +339,9 @@ const styles = StyleSheet.create({
   container: { gap: 16 },
   // Glass pages: 16 from the screen's edges, as Home (the tab content is padded 8).
   glassContainer: { marginHorizontal: 8, gap: 16 },
-  glassTools: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 16, paddingBottom: 4 },
-  glassHint: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginTop: 8, paddingLeft: 12, borderRadius: 12, backgroundColor: 'rgba(10,10,10,0.05)' },
+  // The heading, then each day: 16 apart, as the cards above.
+  glassList: { gap: 16, marginTop: 8 },
+  glassHint: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16 },
   glassEmpty: { padding: 16, fontFamily: Fonts.regular, fontSize: 14, lineHeight: 20 },
   // The container's gap plus the hero's open foot.
   overHero: { marginTop: -(16 + HERO_OVERLAP) },

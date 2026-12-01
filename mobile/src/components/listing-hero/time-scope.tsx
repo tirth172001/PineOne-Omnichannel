@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Reicon } from '@/components/shared/reicon';
 import { StyleSheet, View } from 'react-native';
 import { Button, Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
@@ -127,11 +128,11 @@ export function DateButton({
           accessibilityLabel={`${scope.subject}: ${label}. Change dates`}
           style={styles.glassPill}>
           <View style={styles.glassPillContent}>
-            <Icon source="calendar-blank" size={14} color="#0a0a0a" />
+            <Reicon name="calendar" size={16} />
             <Text numberOfLines={1} style={styles.glassPillLabel}>
               {label}
             </Text>
-            <Icon source="caret-down" size={12} color="#5c5c5c" />
+            <Reicon name="angle-down" size={14} color="#5c5c5c" />
           </View>
         </TouchableRipple>
         <RangeSheet scope={scope} visible={open} onDismiss={() => setOpen(false)} />

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Reicon } from '@/components/shared/reicon';
 import { Platform, StyleSheet, TextInput, View } from 'react-native';
 import { Icon, TouchableRipple, useTheme } from 'react-native-paper';
 
@@ -35,7 +36,7 @@ export function SearchField({ value, onChangeText, placeholder, radius, autoFocu
     <View style={[styles.field, { height, borderRadius: radius, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surface }, glass && { borderWidth: 0, backgroundColor: 'rgba(10,10,10,0.05)' }]}>
       {/* Never squeezed out by the input on narrow screens. */}
       <View style={styles.icon}>
-        <Icon source="magnifying-glass" size={16} color={theme.colors.onSurfaceVariant} />
+        {glass ? <Reicon name="search" size={18} color="#5c5c5c" /> : <Icon source="magnifying-glass" size={16} color={theme.colors.onSurfaceVariant} />}
       </View>
       <TextInput
         ref={input}

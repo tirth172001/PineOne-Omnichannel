@@ -1,7 +1,9 @@
 import { Image } from 'expo-image';
+import { Reicon } from '@/components/shared/reicon';
+import type { ReiconName } from '@/constants/reicons';
 import { type ReactNode, useState } from 'react';
 import { Animated, type ImageSourcePropType, LayoutAnimation, type LayoutChangeEvent, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
-import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
+import { Text, TouchableRipple, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -12,6 +14,8 @@ import { Fonts } from '@/constants/theme';
 import { formatInr, type RecentPayment } from '@/data/overview';
 
 import type { OverviewDay } from './overview-card';
+import { SearchField } from '@/components/search-field';
+
 import type { ChannelSummary, PaymentSourceSummary } from './today-payments-card';
 
 /**
@@ -194,7 +198,12 @@ export function GlassOpenHero({ label, amount, line, period }: { label?: string;
   );
 }
 
-export type GlassActionItem = { label: string; icon: string; onPress?: () => void };
+/** A day's records in their own frosted card (Revolut's date groups). */
+export function GlassDayCard({ children }: { children: ReactNode }) {
+  return <GlassSurface style={styles.dayCard}>{children}</GlassSurface>;
+}
+
+export type GlassActionItem = { label: string; icon: ReiconName; onPress?: () => void };
 
 /** Round frosted actions with their names under them (Revolut: Get paid, Payout, Integrations, More). */
 export function GlassActions({ actions }: { actions: GlassActionItem[] }) {
@@ -205,7 +214,7 @@ export function GlassActions({ actions }: { actions: GlassActionItem[] }) {
           <View style={styles.actionContent}>
             <GlassSurface radius={26} style={styles.actionCircle}>
               <View style={styles.actionIcon}>
-                <Icon source={action.icon} size={22} color={INK} />
+                <Reicon name={action.icon} size={24} />
               </View>
             </GlassSurface>
             <Text numberOfLines={2} maxFontSizeMultiplier={1.4} style={styles.actionLabel}>
@@ -234,7 +243,7 @@ export function GlassListRow({
   onPress,
   accessibilityLabel,
 }: {
-  icon: string;
+  icon: ReiconName;
   title: string;
   meta: string;
   status?: string;
@@ -250,7 +259,7 @@ export function GlassListRow({
     <TouchableRipple onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
       <View style={styles.listRow}>
         <View style={[styles.listIcon, failed && styles.listIconDanger]}>
-          <Icon source={icon} size={20} color={failed ? '#b91c1c' : '#365314'} />
+          <Reicon name={icon} size={20} color={failed ? '#b91c1c' : '#365314'} />
         </View>
         <View style={styles.listText}>
           <Text numberOfLines={1} style={styles.listTitle}>
@@ -275,12 +284,71 @@ export function GlassListRow({
   );
 }
 
-/** A day's heading inside a glass list: the day, and its total at the end. */
+/** A day's heading, on the wash above that day's card (Revolut's date groups): the day, and its total at the end. */
 export function GlassListDay({ label, total }: { label: string; total?: string }) {
   return (
     <View accessibilityRole="header" style={styles.listDay}>
       <Text style={styles.listDayLabel}>{label}</Text>
-      {total ? <Text style={styles.listDayLabel}>{total}</Text> : null}
+      {total ? <Text style={styles.listDayTotal}>{total}</Text> : null}
+    </View>
+  );
+}
+
+/**
+ * A glass list's heading, on the wash: its title, then search and filters as
+ * small round buttons, so they don't compete with the records. Search opens
+ * into a field across the row (closing clears it); it stays open while
+ * there's a query.
+ */
+export function GlassListHeader({
+  title,
+  search,
+  onSearchChange,
+  searchPlaceholder,
+  focusRequest,
+  filters,
+}: {
+  title: string;
+  search: string;
+  onSearchChange: (value: string) => void;
+  searchPlaceholder: string;
+  /** Opens search (e.g. "Find a payment" from Home). */
+  focusRequest?: string;
+  /** The filters button (FiltersButton glass). */
+  filters?: ReactNode;
+}) {
+  const [open, setOpen] = useState(Boolean(focusRequest));
+  const [lastRequest, setLastRequest] = useState(focusRequest);
+  if (focusRequest !== lastRequest) {
+    setLastRequest(focusRequest);
+    if (focusRequest) setOpen(true);
+  }
+  const expanded = open || search.length > 0;
+  return (
+    <View style={styles.listHeader}>
+      {expanded ? (
+        <GlassSurface radius={20} style={styles.listSearch}>
+          <SearchField glass value={search} onChangeText={onSearchChange} placeholder={searchPlaceholder} radius={20} height={40} autoFocus={open} focusRequest={focusRequest} />
+        </GlassSurface>
+      ) : (
+        <Text accessibilityRole="header" numberOfLines={1} style={styles.listHeaderTitle}>
+          {title}
+        </Text>
+      )}
+      <TouchableRipple
+        onPress={() => {
+          if (expanded) onSearchChange('');
+          setOpen(!expanded);
+        }}
+        borderless
+        accessibilityRole="button"
+        accessibilityLabel={expanded ? 'Close search' : 'Search'}
+        style={styles.listHeaderButton}>
+        <GlassSurface radius={20} style={styles.listHeaderButtonFace}>
+          <Reicon name={expanded ? 'x' : 'search'} size={20} />
+        </GlassSurface>
+      </TouchableRipple>
+      {filters}
     </View>
   );
 }
@@ -405,7 +473,7 @@ export function GlassPageHeader({
                 <Text numberOfLines={1} style={styles.pageScopeLabel}>
                   {scope}
                 </Text>
-                {onPressScope ? <Icon source="caret-down" size={12} color={MUTED} /> : null}
+                {onPressScope ? <Reicon name="angle-down" size={14} color={MUTED} /> : null}
               </View>
             </TouchableRipple>
           ) : null}
@@ -511,7 +579,7 @@ export function GlassPaymentsCard({
                 </View>
                 <View style={styles.rowEnd}>
                   <RowAmount amount={channel.amount} />
-                  <Icon source="caret-right" size={16} color={INK} />
+                  <Reicon name="angle-right" size={16} />
                 </View>
               </View>
             </TouchableRipple>
@@ -522,7 +590,7 @@ export function GlassPaymentsCard({
       {split !== 'sources' ? null : sources.map((source) => (
         <View key={source.value} accessible accessibilityLabel={`${source.label}, ${source.count} payments, ${formatInr(source.amount)}`} style={styles.row}>
           <View style={styles.rowName}>
-            {source.value === 'pinelabs' ? <Image source={PINE_LABS_MARK} style={styles.rowIcon} /> : <Icon source="bank" size={20} color={MUTED} />}
+            {source.value === 'pinelabs' ? <Image source={PINE_LABS_MARK} style={styles.rowIcon} /> : <Reicon name="bank" size={20} color={MUTED} />}
             <Text style={styles.rowLabel}>{source.label}</Text>
           </View>
           <RowAmount amount={source.amount} />
@@ -544,7 +612,7 @@ export function GlassPaymentsCard({
                 <CountPill count={successCount} color={DOT_COLORS.success} />
                 <CountPill count={failedCount} color={DOT_COLORS.danger} />
               </View>
-              <Icon source={open ? 'caret-up' : 'caret-down'} size={16} color={INK} />
+              <Reicon name={open ? 'angle-up' : 'angle-down'} size={16} />
             </View>
           </TouchableRipple>
           {open ? latest.map((payment) => <PaymentRow key={payment.transactionId} payment={payment} kind={recentKind} onPress={onPressPayment} />) : null}
@@ -572,7 +640,7 @@ function PaymentRow({ payment, kind, onPress }: { payment: RecentPayment; kind: 
         </View>
         <View style={styles.rowEnd}>
           <DotStatusBadge label={payment.status.label} tone={STATUS_DOT_TONE[payment.status.tone]} />
-          <Icon source="caret-right" size={16} color={INK} />
+          <Reicon name="angle-right" size={16} />
         </View>
       </View>
     </TouchableRipple>
@@ -580,7 +648,7 @@ function PaymentRow({ payment, kind, onPress }: { payment: RecentPayment; kind: 
 }
 
 function ChannelIcon({ kind }: { kind: ChannelSummary['kind'] }) {
-  return kind === 'in-store' ? <Image source={QR_ICON} style={styles.rowIcon} /> : <Icon source="globe" size={20} color={MUTED} />;
+  return kind === 'in-store' ? <Image source={QR_ICON} style={styles.rowIcon} /> : <Reicon name="globe" size={20} color={MUTED} />;
 }
 
 /** SETTLEMENT (Figma 8489:51847): the day's settled total centred, what's left and the next payout, the history link. */
@@ -717,10 +785,10 @@ const styles = StyleSheet.create({
   pageScopeLabel: { flexShrink: 1, fontFamily: Fonts.regular, fontSize: 13, lineHeight: 18, color: MUTED },
   surface: { overflow: 'hidden' },
   surfaceTint: { backgroundColor: 'rgba(255,255,255,0.55)' },
-  openHero: { alignItems: 'center', gap: 2, paddingTop: 12, paddingBottom: 8, paddingHorizontal: GLASS.inset },
+  openHero: { alignItems: 'center', gap: 2, paddingTop: 32, paddingBottom: 8, paddingHorizontal: GLASS.inset },
   openHeroLabel: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: '#262626' },
-  openHeroAmount: { maxWidth: '100%', fontFamily: Fonts.figure, fontSize: 40, lineHeight: 48, letterSpacing: -1, color: INK, ...NUMERIC },
-  openHeroPaise: { fontFamily: Fonts.figure, fontSize: 28, letterSpacing: -0.7, color: MUTED },
+  openHeroAmount: { maxWidth: '100%', fontFamily: Fonts.figure, fontSize: 40, lineHeight: 48, letterSpacing: -1.4, color: INK, ...NUMERIC },
+  openHeroPaise: { fontFamily: Fonts.figure, fontSize: 28, letterSpacing: -1, color: MUTED },
   openHeroPeriod: { marginBottom: 12 },
   actions: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 8 },
   action: { flex: 1, maxWidth: 96, borderRadius: 12 },
@@ -730,6 +798,8 @@ const styles = StyleSheet.create({
   actionLabel: { fontFamily: Fonts.medium, fontSize: 13, lineHeight: 16, color: '#262626', textAlign: 'center' },
   // 8 above and below each row: 16 between rows, and 16 from a day's heading to its first row.
   listRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: GLASS.inset, paddingVertical: 8 },
+  // A day's card: 8 more above the first row and below the last, so the rows sit 16 from its edges.
+  dayCard: { paddingVertical: 8 },
   listIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#e4f3cf' },
   listIconDanger: { backgroundColor: '#fde8e8' },
   listText: { flex: 1, gap: 2, minWidth: 0 },
@@ -743,8 +813,15 @@ const styles = StyleSheet.create({
   // Green-700: 5:1 on the frosted white.
   statusSuccess: { color: '#15803d' },
   statusWarning: { color: '#92400e' },
-  listDay: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingHorizontal: GLASS.inset, paddingTop: 16, paddingBottom: 8 },
-  listDayLabel: { fontFamily: Fonts.medium, fontSize: 13, lineHeight: 18, color: MUTED, ...NUMERIC },
+  // A day's heading sits on the wash, 8 above its card, lined up with the card's content (16 in).
+  listDay: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, paddingHorizontal: GLASS.inset, paddingBottom: 8 },
+  listDayLabel: { fontFamily: Fonts.semiBold, fontSize: 14, lineHeight: 20, color: '#262626', ...NUMERIC },
+  listDayTotal: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: MUTED, ...NUMERIC },
+  listHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, paddingLeft: GLASS.inset },
+  listHeaderTitle: { flex: 1, fontFamily: Fonts.semiBold, fontSize: 18, lineHeight: 24, color: INK },
+  listSearch: { flex: 1 },
+  listHeaderButton: { borderRadius: 20 },
+  listHeaderButtonFace: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   cardShadow: { borderRadius: GLASS_RADIUS, shadowColor: '#1f3b0d', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
   card: {
     borderRadius: GLASS_RADIUS,
@@ -760,8 +837,8 @@ const styles = StyleSheet.create({
   switchTabActive: { backgroundColor: '#ffffff', shadowColor: '#000000', shadowOpacity: 0.08, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   switchLabel: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20 },
   hero: { alignItems: 'center', gap: 4, paddingVertical: GLASS.hero, paddingHorizontal: GLASS.inset },
-  heroAmount: { maxWidth: '100%', fontFamily: Fonts.figure, fontSize: 32, lineHeight: 40, letterSpacing: -0.8, color: INK, ...NUMERIC },
-  heroPaise: { fontFamily: Fonts.figure, fontSize: 24, letterSpacing: -0.6, color: MUTED },
+  heroAmount: { maxWidth: '100%', fontFamily: Fonts.figure, fontSize: 32, lineHeight: 40, letterSpacing: -1.1, color: INK, ...NUMERIC },
+  heroPaise: { fontFamily: Fonts.figure, fontSize: 24, letterSpacing: -0.8, color: MUTED },
   heroLine: { fontFamily: Fonts.regular, fontSize: 14, lineHeight: 18, letterSpacing: -0.35, color: MUTED, textAlign: 'center', ...NUMERIC },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 45, paddingHorizontal: GLASS.row, paddingVertical: GLASS.row, borderTopWidth: 1, borderTopColor: HAIRLINE },
   paymentRow: { paddingVertical: 10 },

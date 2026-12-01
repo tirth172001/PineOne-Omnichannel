@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from 'react';
+import { Reicon } from '@/components/shared/reicon';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Button, Icon, Portal, Text, TouchableRipple, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -456,7 +457,7 @@ function FiltersTrigger({ count, height = 36, single, onPress, glass = false }: 
           accessibilityRole="button"
           accessibilityLabel={active ? `Filters, ${count} applied` : 'Filters'}
           style={[styles.glassTrigger, active && { backgroundColor: appColors.highlight }]}>
-          <Icon source="funnel" size={18} color="#0a0a0a" />
+          <Reicon name="filter" size={20} />
         </TouchableRipple>
         {active ? (
           <View pointerEvents="none" style={[styles.badge, styles.glassBadge, { backgroundColor: '#0a0a0a' }]}>
@@ -600,7 +601,7 @@ const BADGE_SIZE = 18;
 
 const styles = StyleSheet.create({
   // Page-level control, like the toolbar's action buttons.
-  glassTrigger: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(10,10,10,0.05)' },
+  glassTrigger: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.62)' },
   glassBadge: { position: 'absolute', top: -2, right: -2 },
   trigger: { borderRadius: Shape.small, borderWidth: 1, justifyContent: 'center', paddingHorizontal: 12 },
   triggerContent: { flexDirection: 'row', alignItems: 'center', gap: 6 },

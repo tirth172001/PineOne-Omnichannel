@@ -1,4 +1,5 @@
 import { router, type Href, usePathname } from 'expo-router';
+import { Reicon } from '@/components/shared/reicon';
 import { type ReactNode, type RefObject, useState } from 'react';
 import { Animated, type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
@@ -468,7 +469,7 @@ export function GlassBackButton({ fallbackHref }: { fallbackHref: Href }) {
       accessibilityLabel="Back"
       onPress={() => (toProfile ? profileNav.back() : router.canGoBack() ? router.back() : router.navigate(fallbackHref))}
       style={styles.glassBack}>
-      <Icon source="arrow-left" size={20} color="#0a0a0a" />
+      <Reicon name="arrow-left" size={22} />
     </TouchableRipple>
   );
 }
