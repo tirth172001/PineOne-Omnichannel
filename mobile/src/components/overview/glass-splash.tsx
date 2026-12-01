@@ -2,7 +2,7 @@ import MaskedView from '@react-native-masked-view/masked-view';
 import { Image } from 'expo-image';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useSvgId } from '@/components/shared/hatch';
 
@@ -10,15 +10,20 @@ import { GlassBackground } from './glass-home';
 
 /**
  * The glass trial's launch (merchants with `glassHome`, opening on Home):
- *   1. the lime comes in at the top left and leaves at the bottom right, three times (loading);
+ *   1. a long band of lime (a linear gradient) sweeps slowly in at the top left and out at the bottom right, twice (loading);
  *   2. the Pine Labs One logo comes in and a shimmer runs over its letters, three times;
  *   3. the splash fades out, the wash comes down from the top of Home, and
  *      Home's header and cards rise in one after another (GlassReveal).
  * Once per app launch; Home returned to later is simply there.
  */
 
-/** How many times the light passes over the wash, and the shimmer over the logo, before Home loads. */
-const SWEEPS = 3;
+/** Slow passes of the lime band across the screen, and shimmers over the logo, before Home loads. */
+const SWEEPS = 2;
+const SHINES = 3;
+/** One pass of the band: slow, so a long gradient takes its time to cross. */
+const SWEEP_MS = 3200;
+/** The band's layer is this many screens big; the band itself is ~1.5 screen-diagonals wide inside it. */
+const BAND_LAYER = 4;
 
 const LOGO = require('../../../assets/images/login/pine-labs-one.svg');
 // The logo's own proportions (viewBox 75.97 × 26.67), shown 180 wide.
@@ -109,12 +114,13 @@ export function GlassSplash({ onDone }: { onDone: () => void }) {
     const run = Animated.sequence([
       Animated.parallel([
         // 1. The lime comes in at the top left and leaves at the bottom right, three times…
-        Animated.sequence(Array.from({ length: SWEEPS }, (_, pass) => step(sweep, pass + 1, 1300))),
+        // Slow and smooth: a gentle ease in and out over a long pass.
+        Animated.sequence(Array.from({ length: SWEEPS }, (_, pass) => Animated.timing(sweep, { toValue: pass + 1, duration: SWEEP_MS, easing: Easing.inOut(Easing.quad), useNativeDriver: true }))),
         Animated.sequence([
           // 2. …while the logo arrives on the first pass and shimmers, a beat apart.
-          Animated.delay(500),
+          Animated.delay(600),
           Animated.timing(logo, { toValue: 1, duration: 450, easing: Easing.out(Easing.back(1.4)), useNativeDriver: true }),
-          ...Array.from({ length: SWEEPS }, (_, pass) => Animated.sequence([step(shine, pass + 1, 800), Animated.delay(300)])),
+          ...Array.from({ length: SHINES }, (_, pass) => Animated.sequence([step(shine, pass + 1, 1000), Animated.delay(800)])),
         ]),
       ]),
       // Loaded: the wash settles in, as Home has it.
@@ -132,22 +138,17 @@ export function GlassSplash({ onDone }: { onDone: () => void }) {
     return () => run.stop();
   }, [sweep, settle, logo, shine, out, onDone]);
 
-  // The travelling wash: a lime glow larger than the screen, from off the top-left corner to off the bottom-right.
-  const glow = Math.max(width, height) * 1.3;
-  const [glowX, glowY] = passes(sweep, SWEEPS, [-glow * 0.75, -glow * 0.75], [width - glow * 0.25, height - glow * 0.25]);
-  const glowFade = sweep.interpolate({
-    inputRange: Array.from({ length: SWEEPS }, (_, pass) => [pass, pass + 0.3, pass + 0.7, pass + 1]).flat().map((value, index) => value + (index % 4 === 0 && index ? 0.0001 : 0)),
-    outputRange: Array.from({ length: SWEEPS }, () => [0, 1, 1, 0]).flat(),
-    extrapolate: 'clamp',
-  });
-  const [shineX] = passes(shine, SWEEPS, [-LOGO_WIDTH * 0.5], [LOGO_WIDTH * 1.05]);
+  // The travelling wash: a long, soft diagonal band of lime (a linear gradient, clear on both sides) on a layer
+  // BAND_LAYER screens big. Its middle runs from well off the top-left corner to well off the bottom-right, so the
+  // band's leading edge, deepest lime and trailing edge each take their time across the screen.
+  const half = BAND_LAYER / 2;
+  const [glowX, glowY] = passes(sweep, SWEEPS, [(-0.75 - half) * width, (-0.75 - half) * height], [(1.75 - half) * width, (1.75 - half) * height]);
+  const [shineX] = passes(shine, SHINES, [-LOGO_WIDTH * 0.5], [LOGO_WIDTH * 1.05]);
 
   return (
     <Animated.View pointerEvents={touchable ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, styles.overlay, { opacity: out }]} accessibilityLabel="Pine Labs One">
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.glow, { width: glow, height: glow, opacity: glowFade, transform: [{ translateX: glowX }, { translateY: glowY }] }]}>
-        <LimeGlow />
+      <Animated.View pointerEvents="none" style={[styles.glow, { width: width * BAND_LAYER, height: height * BAND_LAYER, transform: [{ translateX: glowX }, { translateY: glowY }] }]}>
+        <LimeBand />
       </Animated.View>
       {/* Loaded: Home's own wash. */}
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: settle }]}>
@@ -175,18 +176,20 @@ export function GlassSplash({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** The wash's lime as a soft round glow (Home's deepest lime at its heart, fading out). */
-function LimeGlow() {
-  const id = useSvgId('lime-glow-sweep');
+/** The wash's lime as a band across the diagonal: clear, lime, deepest lime in the middle, lime, clear. */
+function LimeBand() {
+  const id = useSvgId('lime-band');
   return (
-    <Svg width="100%" height="100%" viewBox="0 0 1 1">
+    <Svg width="100%" height="100%" viewBox="0 0 1 1" preserveAspectRatio="none">
       <Defs>
-        <RadialGradient id={id} cx="0.5" cy="0.5" r="0.5">
-          <Stop offset="0" stopColor="#6cc400" stopOpacity={0.95} />
-          <Stop offset="0.35" stopColor="#b8f24c" stopOpacity={0.75} />
-          <Stop offset="0.7" stopColor="#e0f3c8" stopOpacity={0.4} />
-          <Stop offset="1" stopColor="#f4f5f2" stopOpacity={0} />
-        </RadialGradient>
+        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          {/* A long fade on both sides: 0.31 → 0.69 of the layer's diagonal is ~1.5 screen-diagonals. */}
+          <Stop offset="0.31" stopColor="#e8fbc9" stopOpacity={0} />
+          <Stop offset="0.4" stopColor="#c9f27a" stopOpacity={0.55} />
+          <Stop offset="0.5" stopColor="#7cd11a" stopOpacity={0.85} />
+          <Stop offset="0.6" stopColor="#c9f27a" stopOpacity={0.55} />
+          <Stop offset="0.69" stopColor="#e8fbc9" stopOpacity={0} />
+        </LinearGradient>
       </Defs>
       <Rect width={1} height={1} fill={`url(#${id})`} />
     </Svg>
