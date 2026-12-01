@@ -457,7 +457,7 @@ export function BackButton({ fallbackHref, boxed = false }: { fallbackHref: Href
   );
 }
 
-/** Back on the glass pages (trial merchants with `glassHome`): a frosted 40dp circle, otherwise as BackButton. */
+/** Back on the glass pages (trial merchants with `glassHome`): a bare arrow on the wash, otherwise as BackButton. */
 export function GlassBackButton({ fallbackHref }: { fallbackHref: Href }) {
   const profileNav = useProfileNav();
   const pathname = usePathname();
@@ -483,18 +483,8 @@ export function ScopeSwitcherButton({ label, onPress }: { label: string; onPress
 }
 
 const styles = StyleSheet.create({
-  glassBack: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.65)',
-    shadowColor: '#1f3b0d',
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-  },
+  // A bare arrow (user decision), still a 40dp target.
+  glassBack: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   bar: { position: 'absolute', top: 0, left: 0, right: 0 },
   appHeaderRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingLeft: 12, paddingRight: 16, paddingVertical: 12 },
   // The title lines up with the page's 16dp margin; the controls centre on the two lines.

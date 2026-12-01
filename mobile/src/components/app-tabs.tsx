@@ -375,6 +375,23 @@ export function useTabScroll(listener?: (event: NativeSyntheticEvent<NativeScrol
  * at the top (user decision). Its last item expands it in place to every
  * other module; picking one opens it once the bar has settled.
  */
+/** A glass page's header corner (e.g. Payments' dates), set by the page (see useGlassHeaderTrailing). */
+const GlassHeaderTrailingContext = createContext<(node: ReactNode) => void>(() => {});
+
+/**
+ * Puts `node` in the glass page header's top-right corner while the page is
+ * showing; pass null to leave the page's usual actions there. Re-set when
+ * `deps` change (the node's own state, e.g. the chosen dates).
+ */
+export function useGlassHeaderTrailing(node: ReactNode, deps: unknown[]) {
+  const set = useContext(GlassHeaderTrailingContext);
+  useEffect(() => {
+    set(node);
+    return () => set(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [set, ...deps]);
+}
+
 /** Pages that take the glass look for trial merchants with `glassHome`, added one at a time. */
 const GLASS_TABS = new Set<TabKey>(['index', 'payments']);
 
@@ -474,6 +491,7 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
 
   // Glass trial (Figma 8489:51790): Home first, then the other pages one by one (GLASS_TABS); the rest keep the app's look.
   const glass = GLASS_TABS.has(tab) && Boolean(business.organisation.glassHome);
+  const [glassTrailing, setGlassTrailing] = useState<ReactNode>(null);
   const initials = CURRENT_USER.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
 
   return (
@@ -484,7 +502,9 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
         <TabNavBarContext.Provider value={{ height: showNav ? navHeight : bottomInset, hidden, onScroll, openModules }}>
           <TabHeaderContext.Provider
             value={{ scrollY, height: header.barHeight, tabsHeight: hasTabs ? tabsHeight : 0 }}>
-            <HeaderActionsProvider store={headerActions}>{children}</HeaderActionsProvider>
+            <GlassHeaderTrailingContext.Provider value={setGlassTrailing}>
+              <HeaderActionsProvider store={headerActions}>{children}</HeaderActionsProvider>
+            </GlassHeaderTrailingContext.Provider>
           </TabHeaderContext.Provider>
         </TabNavBarContext.Provider>
       </View>
@@ -497,7 +517,7 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
           title={title}
           scope={scope}
           onPressScope={scope ? openScopeSwitcher : undefined}
-          trailing={<HeaderActionsSlot store={headerActions} tinted />}
+          trailing={glassTrailing ?? <HeaderActionsSlot store={headerActions} tinted />}
           scrollY={scrollY}
         />
       ) : glass ? (

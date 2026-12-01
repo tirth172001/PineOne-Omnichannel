@@ -1,41 +1,26 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { router } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Icon, Text, useTheme } from 'react-native-paper';
 
 import { ListingCard } from '@/components/listing-hero/listing-card';
-import { useGlassPage } from '@/components/app-tabs';
+import { useGlassHeaderTrailing, useGlassPage } from '@/components/app-tabs';
 import { AnswerHero, HERO_OVERLAP } from '@/components/listing-hero/answer-hero';
-import { GlassActions, GlassDayCard, GlassListDay, GlassListRow, GlassOpenHero, GlassSearchBar, GlassSurface } from '@/components/overview/glass-home';
-import { FiltersButton } from '@/components/shared/filters-sheet';
-import { DateButton, type RangeScope, type RangeValue, rangePhrase, resolveRange } from '@/components/listing-hero/time-scope';
-import { DayGroupedList, dayTotals, displayTimestamp, groupByDay, sortNewestFirst } from '@/components/shared/day-groups';
+import { GlassActions, GlassOpenHero, GlassSurface } from '@/components/overview/glass-home';
+import { DateButton } from '@/components/listing-hero/time-scope';
+import { DayGroupedList, dayTotals, groupByDay } from '@/components/shared/day-groups';
 import { EmailReportSheet } from '@/components/shared/email-report-sheet';
-import { LazyListFooter, useLazyList } from '@/components/shared/lazy-list';
-import { selectFilter } from '@/components/shared/listing';
-import type { MoreFilterSelection } from '@/components/shared/more-filters';
+import { LazyListFooter } from '@/components/shared/lazy-list';
 import { DotStatusBadge, STATUS_DOT_TONE } from '@/components/shared/status';
 import { useShellTabs } from '@/components/shell-tabs';
 import { APP_PAGE_LAYOUT } from '@/constants/experiments';
 import { Shape } from '@/constants/shape';
-import { Fonts } from '@/constants/theme';
 import { formatCount, formatInr } from '@/data/common';
-import { parseDisplayDate, transactionRows } from '@/data/transactions';
-import { useBusiness } from '@/hooks/use-business';
 
+import { GlassPaymentDays } from './glass-payment-days';
 import { PaymentRow } from './payment-row';
-import {
-  type ListingMode,
-  MORE_FILTER_CATEGORIES,
-  ONLINE_TABS,
-  type OnlineView,
-  PAYMENT_MODE_OPTIONS,
-  PROVIDER_OPTIONS,
-  STATUS_OPTIONS,
-  type StatusFilter,
-  toStatusFilterKey,
-  TRANSACTION_TYPE_OPTIONS,
-} from './transactions-view';
+import { ONLINE_TABS, type OnlineView } from './transactions-view';
+import { useTransactionsListing } from './use-transactions-listing';
 
 /**
  * Payments → Transactions, "the answer, then the records" (experiment, see
@@ -46,198 +31,52 @@ import {
  * only the scope and its period, never the search or filters, so its number
  * doesn't move while the list is being narrowed; the card says what's left.
  */
-/** Reicon glyphs for each pay mode on the glass pages. */
-const GLASS_MODE_ICON = { upi: 'qr', card: 'card', netbanking: 'bank' } as const;
-
 export function TransactionsHeroView() {
   const theme = useTheme();
-  const { search: focusSearch, intent } = useLocalSearchParams<{ search?: string; intent?: string }>();
-  const { specificChannel: channel } = useBusiness();
-  const mode: ListingMode = channel === 'online' ? 'online' : 'in-store';
-  // The app pages open on the month (Figma 7152:136293); the hero layout on today.
-  const [period, setPeriod] = useState<RangeValue>({ preset: APP_PAGE_LAYOUT ? '30d' : 'today' });
-  const [onlineView, setOnlineView] = useState<OnlineView>('order');
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [paymentModeFilter, setPaymentModeFilter] = useState<'all' | 'upi' | 'card' | 'netbanking'>('all');
-  const [providerFilter, setProviderFilter] = useState('all');
-  const [transactionTypeFilter, setTransactionTypeFilter] = useState<'all' | 'order' | 'payment'>('all');
-  const [moreFilters, setMoreFilters] = useState<MoreFilterSelection>({});
-  const [refundHint, setRefundHint] = useState(false);
+  const listing = useTransactionsListing();
+  const { focusSearch, mode, period, setPeriod, onlineView, setOnlineView, search, setSearch, statusFilter, setStatusFilter, refundHint, setRefundHint, lazy, periodRows, filteredRows, visibleRows, resetList, collected, phrase, noun, periodScope, filters, filteredAmount, narrowed } = listing;
   const [emailOpen, setEmailOpen] = useState(false);
-  const lazy = useLazyList();
   // Glass trial merchants: Home's frosted cards and Allo total (see glass-home.tsx).
   const glass = useGlassPage('payments');
-
-  // "Find a payment" / "Refund a payment" from Overview: refunds start from a successful payment.
-  const [lastFocusRequest, setLastFocusRequest] = useState<string | undefined>();
-  if (focusSearch !== lastFocusRequest) {
-    setLastFocusRequest(focusSearch);
-    setRefundHint(intent === 'refund');
-    if (intent === 'refund') setStatusFilter('success');
-  }
-  // Switching channel resets the channel-specific filters and the list, as the web's mode toggle did.
-  const [lastMode, setLastMode] = useState(mode);
-  if (mode !== lastMode) {
-    setLastMode(mode);
-    setOnlineView('order');
-    setTransactionTypeFilter('all');
-    setPaymentModeFilter('all');
-    setProviderFilter('all');
-    lazy.reset();
-  }
-
-  const changeOnlineView = useCallback((key: string) => setOnlineView(key as OnlineView), []);
-  const [lastOnlineView, setLastOnlineView] = useState(onlineView);
-  if (onlineView !== lastOnlineView) {
-    setLastOnlineView(onlineView);
-    lazy.reset();
-  }
+  // Glass: the dates sit in the header's top-right corner.
+  useGlassHeaderTrailing(glass ? <DateButton scope={periodScope} glass /> : null, [glass, period.preset, period.custom?.from, period.custom?.to]);
+  const changeOnlineView = useCallback((key: string) => setOnlineView(key as OnlineView), [setOnlineView]);
   useShellTabs(mode === 'online' ? { tabs: ONLINE_TABS, activeKey: onlineView, onChange: changeOnlineView } : null);
 
-  const modeRows = useMemo(() => {
-    const type = mode === 'in-store' ? 'Payment' : onlineView === 'order' ? 'Order' : 'Payment';
-    return transactionRows.filter((row) => row.transactionType === type);
-  }, [mode, onlineView]);
-
-  // The hero's dates (and so the list's), ending on the newest day in the data as the web's presets do.
-  const periodRows = useMemo(() => {
-    const dated = modeRows.map((row) => ({ row, date: parseDisplayDate(row.date, row.time) }));
-    const latest = new Date(Math.max(0, ...dated.map((entry) => entry.date?.getTime() ?? 0)));
-    const [from, to] = resolveRange(period, latest);
-    return dated.filter((entry) => !!entry.date && entry.date >= from && entry.date < to).map((entry) => entry.row);
-  }, [modeRows, period]);
-
-  const filteredRows = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    const transactionModes = moreFilters['transaction-modes'] ?? [];
-    return periodRows.filter((row) => {
-      if (statusFilter !== 'all' && toStatusFilterKey(row.status.label) !== statusFilter) return false;
-      if (mode === 'in-store') {
-        if (transactionModes.length && !transactionModes.includes(row.transactionType.toLowerCase())) return false;
-        if (paymentModeFilter !== 'all' && row.paymentMode !== paymentModeFilter) return false;
-        if (providerFilter !== 'all' && row.provider !== providerFilter) return false;
-      } else if (transactionTypeFilter !== 'all') {
-        if (row.transactionType !== (transactionTypeFilter === 'order' ? 'Order' : 'Payment')) return false;
-      }
-      if (!query) return true;
-      return [row.orderId, row.transactionId, row.merchantId, row.rrn, row.storeName, row.paymentLabel, row.provider, row.status.label]
-        .join(' ')
-        .toLowerCase()
-        .includes(query);
-    });
-  }, [mode, moreFilters, paymentModeFilter, periodRows, providerFilter, search, statusFilter, transactionTypeFilter]);
-
-  const sortedRows = useMemo(() => sortNewestFirst(filteredRows, (row) => displayTimestamp(row.date, row.time)), [filteredRows]);
-  const visibleRows = sortedRows.slice(0, lazy.count);
-  const resetList = <T,>(setter: (value: T) => void) => (value: T) => {
-    setter(value);
-    lazy.reset();
-  };
-
-  // The hero: the period's collection, however the list below is narrowed.
-  const collected = periodRows.reduce((sum, row) => sum + row.amount, 0);
-  const phrase = rangePhrase(period);
-  const noun = { one: 'payment', other: 'payments' };
-
-  const periodScope: RangeScope = {
-    kind: 'range',
-    subject: 'payments',
-    presets: ['today', 'yesterday', '7d', '30d'],
-    value: period,
-    onChange: resetList(setPeriod),
-    allowCustom: true,
-    maxDays: 90,
-  };
-
-  const filters = [
-    selectFilter({ label: 'Status', options: STATUS_OPTIONS, value: statusFilter, onApply: resetList(setStatusFilter) }),
-    ...(mode === 'online'
-      ? [selectFilter({ label: 'Type', options: TRANSACTION_TYPE_OPTIONS, value: transactionTypeFilter, onApply: resetList(setTransactionTypeFilter) })]
-      : [
-          selectFilter({ label: 'Mode', options: PAYMENT_MODE_OPTIONS, value: paymentModeFilter, onApply: resetList(setPaymentModeFilter) }),
-          selectFilter({ label: 'Provider', options: PROVIDER_OPTIONS, value: providerFilter, onApply: resetList(setProviderFilter) }),
-          { type: 'more' as const, categories: MORE_FILTER_CATEGORIES, applied: moreFilters, onApply: resetList(setMoreFilters) },
-        ]),
-  ];
-
-  const filteredAmount = filteredRows.reduce((sum, row) => sum + row.amount, 0);
-  const narrowed = filteredRows.length !== periodRows.length;
-
   if (glass) {
-    // The Revolut reference (Figma 6228:461, Merchant + Transfers): the answer on the wash, round actions, then one frosted card of records.
-    const totals = dayTotals(filteredRows, (row) => row.date, (row) => row.amount);
+    // The Revolut reference (Figma 6228:461, Merchant + Transfers): the answer on the wash, round actions, then a frosted card per day.
     return (
       <View style={styles.glassContainer}>
-        {/* Search first, under the page's title, with filters at its end; the total comes after a clear gap. */}
-        <GlassSearchBar
-          search={search}
-          onSearchChange={resetList(setSearch)}
-          placeholder="Search payments"
-          focusRequest={focusSearch}
-          filters={<FiltersButton filters={filters} glass />}
-        />
-        {/* The total follows everything that narrows the list (dates, search, filters), so it always adds up to what's listed. */}
+        {/* The total follows the dates (in the header's corner) and any refund hint's status filter. */}
         <GlassOpenHero
           amount={filteredAmount}
           line={
             !periodRows.length
               ? `No payments ${phrase}`
               : narrowed
-                ? `${formatCount(filteredRows.length)} of ${formatCount(periodRows.length)} payments match`
+                ? `${formatCount(filteredRows.length)} of ${formatCount(periodRows.length)} payments`
                 : `${formatCount(periodRows.length)} ${periodRows.length === 1 ? 'payment' : 'payments'}`
           }
-          period={<DateButton scope={periodScope} glass />}
         />
         <GlassActions
           actions={[
-            // The page's two options (user decision): email or download the payments listed.
+            // Search opens its own page (search across these dates, filters in a sheet); then the page's two options.
+            { label: 'Search', icon: 'search', onPress: () => router.push({ pathname: '/payments/search', params: { period: period.preset === 'custom' ? '30d' : period.preset } }) },
             { label: 'Email report', icon: 'envelope', onPress: () => setEmailOpen(true) },
             { label: 'Download', icon: 'download' },
           ]}
         />
-        {/* The records: one card per day with its date above it (Revolut's date groups); search and filters sit with the dates up top. */}
-        <View style={styles.glassList}>
-          {refundHint && statusFilter === 'success' ? (
-            <GlassSurface style={styles.glassHint}>
-              <Text variant="bodyMedium" style={styles.flex}>
-                Pick the payment to refund. Showing successful payments.
-              </Text>
-              <Button mode="text" compact onPress={() => { setRefundHint(false); resetList(setStatusFilter)('all'); }}>
-                Show all
-              </Button>
-            </GlassSurface>
-          ) : null}
-          {visibleRows.length ? (
-            groupByDay(visibleRows, (row) => row.date).map((group) => (
-              <View key={group.day}>
-                <GlassListDay label={group.label} total={totals.get(group.day)?.amount !== undefined ? formatInr(totals.get(group.day)!.amount!).replace(/\.00$/, '') : undefined} />
-                <GlassDayCard>
-                  {group.rows.map((row) => (
-                    <GlassListRow
-                      key={row.transactionId}
-                      icon={GLASS_MODE_ICON[row.paymentMode]}
-                      title={row.paymentLabel}
-                      meta={row.time}
-                      status={row.status.label}
-                      tone={row.status.tone === 'failed' ? 'danger' : row.status.tone === 'processing' ? 'warning' : row.status.tone === 'success' ? 'success' : 'neutral'}
-                      amount={row.amount}
-                      onPress={() => router.push(`/payments/transactions/${row.transactionId}?channel=${mode}`)}
-                      accessibilityLabel={`${formatInr(row.amount)}, ${row.paymentLabel}, ${row.time}, ${row.status.label}`}
-                    />
-                  ))}
-                </GlassDayCard>
-              </View>
-            ))
-          ) : (
-            <GlassSurface>
-              <Text style={[styles.glassEmpty, { color: theme.colors.onSurfaceVariant }]}>
-                {periodRows.length ? 'No payments match. Try clearing the search or filters.' : `No payments ${phrase}.`}
-              </Text>
-            </GlassSurface>
-          )}
-          <LazyListFooter lazy={lazy} total={filteredRows.length} noun="payments" />
-        </View>
+        {refundHint && statusFilter === 'success' ? (
+          <GlassSurface style={styles.glassHint}>
+            <Text variant="bodyMedium" style={styles.flex}>
+              Pick the payment to refund. Showing successful payments.
+            </Text>
+            <Button mode="text" compact onPress={() => { setRefundHint(false); resetList(setStatusFilter)('all'); }}>
+              Show all
+            </Button>
+          </GlassSurface>
+        ) : null}
+        <GlassPaymentDays rows={filteredRows} visibleRows={visibleRows} lazy={lazy} mode={mode} empty={`No payments ${phrase}.`} />
         <EmailReportSheet visible={emailOpen} onDismiss={() => setEmailOpen(false)} />
       </View>
     );
@@ -338,10 +177,7 @@ const styles = StyleSheet.create({
   container: { gap: 16 },
   // Glass pages: 16 from the screen's edges, as Home (the tab content is padded 8).
   glassContainer: { marginHorizontal: 8, gap: 16 },
-  // 32 between one day's card and the next day's date, so the days read as separate groups.
-  glassList: { gap: 32, marginTop: 8 },
   glassHint: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16 },
-  glassEmpty: { padding: 16, fontFamily: Fonts.regular, fontSize: 14, lineHeight: 20 },
   // The container's gap plus the hero's open foot.
   overHero: { marginTop: -(16 + HERO_OVERLAP) },
   flex: { flex: 1 },

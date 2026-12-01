@@ -425,8 +425,8 @@ export function GlassPageHeader({
         <GlassBackground height={window.height} />
       </Animated.View>
       <View style={styles.headerRow}>
-        {/* Equal ends keep the title centred on the screen. */}
-        <View style={styles.pageHeaderEnd}>{leading}</View>
+        {/* Back, then the title and scope from the left, so the corner has room for the page's control (e.g. its dates). */}
+        {leading ? <View style={styles.pageHeaderEnd}>{leading}</View> : null}
         <View style={styles.pageHeaderTitle}>
           <Text accessibilityRole="header" numberOfLines={1} style={styles.pageTitle}>
             {title}
@@ -449,7 +449,7 @@ export function GlassPageHeader({
             </TouchableRipple>
           ) : null}
         </View>
-        <View style={[styles.pageHeaderEnd, styles.pageHeaderTrailing]}>{trailing}</View>
+        {trailing ? <View style={styles.pageHeaderTrailing}>{trailing}</View> : null}
       </View>
     </View>
   );
@@ -748,15 +748,15 @@ const styles = StyleSheet.create({
   scopeLabel: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, letterSpacing: -0.21, color: '#262626' },
 
   pageHeaderEnd: { width: 40, minHeight: 40, justifyContent: 'center' },
-  pageHeaderTrailing: { alignItems: 'flex-end' },
-  pageHeaderTitle: { flex: 1, alignItems: 'center', minWidth: 0 },
+  pageHeaderTrailing: { flexShrink: 0, alignItems: 'flex-end', justifyContent: 'center', minHeight: 40 },
+  pageHeaderTitle: { flex: 1, alignItems: 'flex-start', minWidth: 0 },
   pageTitle: { fontFamily: Fonts.semiBold, fontSize: 16, lineHeight: 22, color: INK },
-  pageScope: { borderRadius: 8, paddingHorizontal: 6 },
+  pageScope: { borderRadius: 8 },
   pageScopeRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   pageScopeLabel: { flexShrink: 1, fontFamily: Fonts.regular, fontSize: 13, lineHeight: 18, color: MUTED },
   surface: { overflow: 'hidden' },
   surfaceTint: { backgroundColor: 'rgba(255,255,255,0.55)' },
-  openHero: { alignItems: 'center', gap: 2, paddingTop: 40, paddingBottom: 8, paddingHorizontal: GLASS.inset },
+  openHero: { alignItems: 'center', gap: 2, paddingTop: 32, paddingBottom: 8, paddingHorizontal: GLASS.inset },
   openHeroLabel: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: '#262626' },
   openHeroAmount: { maxWidth: '100%', fontFamily: Fonts.figure, fontSize: 40, lineHeight: 48, letterSpacing: -1.4, color: INK, ...NUMERIC },
   openHeroPaise: { fontFamily: Fonts.figure, fontSize: 28, letterSpacing: -1, color: MUTED },

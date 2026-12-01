@@ -179,7 +179,20 @@ const sameDrafts = (a: Draft[], b: Draft[]) => JSON.stringify(a) === JSON.string
  * multiple choices return on Done. Nothing applies until Apply, and Reset only
  * resets the drafts. The button counts the filters that are set.
  */
-export function FiltersButton({ filters, height, glass = false }: { filters: ListingFilter[]; height?: number; /** The glass pages: a round 40dp button on a faint ink track, the count on its corner. */ glass?: boolean }) {
+export function FiltersButton({
+  filters,
+  height,
+  glass = false,
+  sheet = false,
+}: {
+  filters: ListingFilter[];
+  height?: number;
+  /** The glass pages: true = a round 40dp white button, 'pill' = a labelled white pill ("Filters"); the count on its corner. */
+  glass?: boolean | 'pill';
+  /** Opens the filters as a bottom sheet even on the app pages (whose default is a page of their own). */
+  sheet?: boolean;
+}) {
+  const asPage = APP_PAGE_LAYOUT && !sheet;
   const theme = useTheme();
   const { height: windowHeight } = useWindowDimensions();
   const [open, setOpen] = useState(false);
@@ -217,14 +230,14 @@ export function FiltersButton({ filters, height, glass = false }: { filters: Lis
         count={count}
         height={height}
         // The app pages (Figma 7249:191734): a list with one choice names it, as a dropdown ("Status ▾").
-        single={APP_PAGE_LAYOUT && filters.length === 1 && filters[0].type === 'select' ? filters[0].label : undefined}
+        single={asPage && filters.length === 1 && filters[0].type === 'select' ? filters[0].label : undefined}
         onPress={() => {
           setDrafts(filters.map(valueOf));
           setOpenFacet(null);
           setOpen(true);
         }}
       />
-      {APP_PAGE_LAYOUT ? (
+      {asPage ? (
         <FiltersPage
           visible={open}
           onDismiss={() => setOpen(false)}
@@ -236,7 +249,7 @@ export function FiltersButton({ filters, height, glass = false }: { filters: Lis
         />
       ) : null}
       <PanelSheet
-        visible={open && !APP_PAGE_LAYOUT}
+        visible={open && !asPage}
         onDismiss={() => setOpen(false)}
         title="Filters"
         height={Math.min(contentHeight, Math.round(windowHeight * 0.86))}
@@ -444,7 +457,7 @@ function FacetPicker({
  * a badge counts them, so a filtered list is obvious at a
  * glance.
  */
-function FiltersTrigger({ count, height = 36, single, onPress, glass = false }: { count: number; height?: number; single?: string; onPress: () => void; glass?: boolean }) {
+function FiltersTrigger({ count, height = 36, single, onPress, glass = false }: { count: number; height?: number; single?: string; onPress: () => void; glass?: boolean | 'pill' }) {
   const theme = useTheme();
   const active = count > 0;
   const appColors = useAppColors();
@@ -456,8 +469,11 @@ function FiltersTrigger({ count, height = 36, single, onPress, glass = false }: 
           borderless
           accessibilityRole="button"
           accessibilityLabel={active ? `Filters, ${count} applied` : 'Filters'}
-          style={[styles.glassTrigger, active && { backgroundColor: appColors.highlight }]}>
-          <Reicon name="filter" size={20} />
+          style={[styles.glassTrigger, glass === 'pill' && styles.glassPill, active && { backgroundColor: appColors.highlight }]}>
+          <View style={styles.glassPillContent}>
+            <Reicon name="filter" size={glass === 'pill' ? 18 : 20} />
+            {glass === 'pill' ? <Text style={styles.glassPillLabel}>Filters</Text> : null}
+          </View>
         </TouchableRipple>
         {active ? (
           <View pointerEvents="none" style={[styles.badge, styles.glassBadge, { backgroundColor: '#0a0a0a' }]}>
@@ -602,6 +618,9 @@ const BADGE_SIZE = 18;
 const styles = StyleSheet.create({
   // Page-level control, like the toolbar's action buttons.
   glassTrigger: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.62)' },
+  glassPill: { width: undefined, paddingHorizontal: 14 },
+  glassPillContent: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  glassPillLabel: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: '#0a0a0a' },
   glassBadge: { position: 'absolute', top: -2, right: -2 },
   trigger: { borderRadius: Shape.small, borderWidth: 1, justifyContent: 'center', paddingHorizontal: 12 },
   triggerContent: { flexDirection: 'row', alignItems: 'center', gap: 6 },
