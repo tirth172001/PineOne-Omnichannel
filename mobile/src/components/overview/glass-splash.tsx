@@ -1,3 +1,4 @@
+import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -12,7 +13,8 @@ import { GlassBackground } from './glass-home';
  *   1. a long band of lime (a linear gradient) sweeps slowly in at the top left and out at the bottom right, twice (loading);
  *   2. the Pine Labs One logo fades in, still;
  *   3. the splash fades out, the wash comes down from the top of Home, and
- *      Home's header and cards drop in from above, one block at a time (GlassReveal).
+ *      Home's header and cards load one after another from the top, as
+ *      nelson.co does: fade, glide up 16, sharpen from a blur (GlassReveal).
  * Once per app launch; Home returned to later is simply there.
  */
 
@@ -29,7 +31,7 @@ const LOGO_WIDTH = 180;
 const LOGO_HEIGHT = Math.round((LOGO_WIDTH * 26.6667) / 75.9706);
 
 /** Home's reveal, 0 (hidden) → 1 (in place): driven by the splash, read by GlassReveal and the wash. */
-const intro = { played: false, reveal: new Animated.Value(1) };
+const intro = { played: false, revealing: false, reveal: new Animated.Value(1) };
 
 /**
  * Whether this mount plays the launch: the first glass Home of the app's
@@ -40,28 +42,63 @@ export function useGlassIntro(enabled: boolean) {
   const [playing, setPlaying] = useState(() => {
     if (!enabled || intro.played) return false;
     intro.played = true;
+    intro.revealing = true;
     intro.reveal.setValue(0);
     return true;
   });
-  return { playing, done: () => setPlaying(false), reveal: intro.reveal };
+  return {
+    playing,
+    done: () => {
+      intro.revealing = false;
+      setPlaying(false);
+    },
+    reveal: intro.reveal,
+  };
 }
 
-/** Each block's share of the reveal: one after another, top to bottom, the next starting as the last settles. */
-const REVEAL_START = 0.1;
-const REVEAL_STEP = 0.17;
-const REVEAL_SPAN = 0.2;
+/**
+ * Home's blocks load as nelson.co's page does: one after another from the top,
+ * ~0.12s apart, each fading in quickly (~0.25s) while it glides up 16 and
+ * sharpens from a blur (~0.75s, easing out). Timings are in ms over the
+ * reveal's REVEAL_MS.
+ */
+const REVEAL_MS = 1600;
+const BLOCK_DELAY_MS = 250;
+const BLOCK_STEP_MS = 120;
+const BLOCK_FADE_MS = 250;
+const BLOCK_MOVE_MS = 750;
+const AnimatedBlur = Animated.createAnimatedComponent(BlurView);
 
-/** Drops Home's block `index` in from above as the splash hands over (0 = first, the header). Static once the launch has played. */
+/** Brings Home's block `index` in (0 = first, the header) as the splash hands over. Static once the launch has played. */
 export function GlassReveal({ index, children }: { index: number; children: ReactNode }) {
-  const start = REVEAL_START + index * REVEAL_STEP;
-  const range = { inputRange: [start, start + REVEAL_SPAN], extrapolate: 'clamp' as const, easing: Easing.out(Easing.cubic) };
+  const start = (BLOCK_DELAY_MS + index * BLOCK_STEP_MS) / REVEAL_MS;
+  const fade = { inputRange: [start, start + BLOCK_FADE_MS / REVEAL_MS], extrapolate: 'clamp' as const };
+  const move = { inputRange: [start, start + BLOCK_MOVE_MS / REVEAL_MS], extrapolate: 'clamp' as const, easing: Easing.out(Easing.cubic) };
+  // The blur layer only exists while the block is still coming in.
+  const [blurring, setBlurring] = useState(() => intro.revealing);
+  useEffect(() => {
+    if (!blurring) return;
+    const id = intro.reveal.addListener(({ value }) => {
+      if (value >= start + BLOCK_MOVE_MS / REVEAL_MS) setBlurring(false);
+    });
+    return () => intro.reveal.removeListener(id);
+  }, [blurring, start]);
   return (
     <Animated.View
       style={{
-        opacity: intro.reveal.interpolate({ ...range, outputRange: [0, 1] }),
-        transform: [{ translateY: intro.reveal.interpolate({ ...range, outputRange: [-24, 0] }) }],
+        opacity: intro.reveal.interpolate({ ...fade, outputRange: [0, 1] }),
+        transform: [{ translateY: intro.reveal.interpolate({ ...move, outputRange: [16, 0] }) }],
       }}>
       {children}
+      {blurring ? (
+        // Sharpens as it settles: a blur over the block, fading out.
+        <AnimatedBlur
+          pointerEvents="none"
+          intensity={24}
+          tint="light"
+          style={[StyleSheet.absoluteFill, styles.revealBlur, { opacity: intro.reveal.interpolate({ ...move, outputRange: [1, 0] }) }]}
+        />
+      ) : null}
     </Animated.View>
   );
 }
@@ -133,7 +170,7 @@ export function GlassSplash({ onDone }: { onDone: () => void }) {
       Animated.parallel([
         Animated.timing(out, { toValue: 0, duration: 450, easing: Easing.out(Easing.quad), useNativeDriver: true }),
         // Linear here: each block brings its own ease through its slice of the reveal.
-        Animated.timing(intro.reveal, { toValue: 1, duration: 2000, easing: Easing.linear, useNativeDriver: true }),
+        Animated.timing(intro.reveal, { toValue: 1, duration: REVEAL_MS, easing: Easing.linear, useNativeDriver: true }),
       ]).start(() => onDone());
     });
     return () => run.stop();
@@ -213,5 +250,6 @@ const styles = StyleSheet.create({
   // Over everything on Home, the floating bar included; starts on the wash's palest tone.
   overlay: { zIndex: 100, elevation: 100, backgroundColor: '#f4f5f2' },
   glow: { position: 'absolute', left: 0, top: 0 },
+  revealBlur: { borderRadius: 24, overflow: 'hidden' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });
