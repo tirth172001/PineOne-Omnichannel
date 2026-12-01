@@ -10,8 +10,6 @@ export function Reicon({ name, size = 20, color = '#0a0a0a' }: { name: ReiconNam
       width={size}
       height={size}
       color={color}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
     />
   );
 }
