@@ -12,7 +12,7 @@ import { GlassBackground } from './glass-home';
  *   1. a long band of lime (a linear gradient) sweeps slowly in at the top left and out at the bottom right, twice (loading);
  *   2. the Pine Labs One logo fades in, still;
  *   3. the splash fades out, the wash comes down from the top of Home, and
- *      Home's header and cards rise in one after another (GlassReveal).
+ *      Home's header and cards drop in from above, one block at a time (GlassReveal).
  * Once per app launch; Home returned to later is simply there.
  */
 
@@ -46,15 +46,20 @@ export function useGlassIntro(enabled: boolean) {
   return { playing, done: () => setPlaying(false), reveal: intro.reveal };
 }
 
-/** Rises Home's piece `index` in as the splash hands over (0 = first). Static once the launch has played. */
+/** Each block's share of the reveal: one after another, top to bottom, the next starting as the last settles. */
+const REVEAL_START = 0.1;
+const REVEAL_STEP = 0.17;
+const REVEAL_SPAN = 0.2;
+
+/** Drops Home's block `index` in from above as the splash hands over (0 = first, the header). Static once the launch has played. */
 export function GlassReveal({ index, children }: { index: number; children: ReactNode }) {
-  const start = 0.2 + index * 0.1;
-  const range = { inputRange: [start, start + 0.4], extrapolate: 'clamp' as const };
+  const start = REVEAL_START + index * REVEAL_STEP;
+  const range = { inputRange: [start, start + REVEAL_SPAN], extrapolate: 'clamp' as const, easing: Easing.out(Easing.cubic) };
   return (
     <Animated.View
       style={{
         opacity: intro.reveal.interpolate({ ...range, outputRange: [0, 1] }),
-        transform: [{ translateY: intro.reveal.interpolate({ ...range, outputRange: [24, 0] }) }],
+        transform: [{ translateY: intro.reveal.interpolate({ ...range, outputRange: [-24, 0] }) }],
       }}>
       {children}
     </Animated.View>
@@ -64,7 +69,8 @@ export function GlassReveal({ index, children }: { index: number; children: Reac
 /** The page wash behind Home, coming down from the top as the splash hands over. */
 export function GlassRevealBackground() {
   const { height } = useWindowDimensions();
-  const range = { inputRange: [0, 0.55], extrapolate: 'clamp' as const };
+  // The wash comes down first, before the blocks under it.
+  const range = { inputRange: [0, 0.35], extrapolate: 'clamp' as const, easing: Easing.out(Easing.cubic) };
   return (
     <Animated.View
       pointerEvents="none"
@@ -126,7 +132,8 @@ export function GlassSplash({ onDone }: { onDone: () => void }) {
       // 3. Hand over: the splash fades while Home's wash comes down from the top and its cards rise in.
       Animated.parallel([
         Animated.timing(out, { toValue: 0, duration: 450, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(intro.reveal, { toValue: 1, duration: 1300, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        // Linear here: each block brings its own ease through its slice of the reveal.
+        Animated.timing(intro.reveal, { toValue: 1, duration: 2000, easing: Easing.linear, useNativeDriver: true }),
       ]).start(() => onDone());
     });
     return () => run.stop();
