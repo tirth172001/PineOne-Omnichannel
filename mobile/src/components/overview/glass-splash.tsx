@@ -10,7 +10,7 @@ import { GlassBackground } from './glass-home';
 
 /**
  * The glass trial's launch (merchants with `glassHome`, opening on Home):
- *   1. a long band of lime (a linear gradient) sweeps slowly in at the top left and out at the bottom right, twice (loading);
+ *   1. a long band of lime (a linear gradient) sweeps slowly in at the top left and out at the bottom right, once (loading);
  *   2. the Pine Labs One logo fades in, still;
  *   3. the splash fades out and Home loads exactly as nelson.co does: the page comes into
  *      focus from a blur while its blocks fade in and glide up one after another (GlassReveal).
@@ -18,7 +18,7 @@ import { GlassBackground } from './glass-home';
  */
 
 /** Slow passes of the lime band across the screen before Home loads. */
-const SWEEPS = 2;
+const SWEEPS = 1;
 /** One pass of the band: slow, so a long gradient takes its time to cross. */
 const SWEEP_MS = 3600;
 /** The band's layer is this many screens big; the band itself is ~1.5 screen-diagonals wide inside it. */
