@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
 import { type ReactNode, useState } from 'react';
-import { Animated, type ImageSourcePropType, LayoutAnimation, type LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, type ImageSourcePropType, LayoutAnimation, type LayoutChangeEvent, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BlurView } from 'expo-blur';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { useSvgId } from '@/components/shared/hatch';
@@ -150,11 +151,134 @@ export function GlassHomeHeader({
   );
 }
 
-/** A frosted card: white at 86% with a white rim, 24dp round, a soft green-tinted shadow. */
-export function GlassCard({ children }: { children: ReactNode }) {
+/**
+ * Frosted glass, after the Revolut reference (Figma 6228:461): the page's
+ * wash blurred behind, white at 55% over it, no rim and no shadow, so the
+ * lime shows through. Clips its content to its corners.
+ */
+export function GlassSurface({ children, radius = GLASS_RADIUS, style }: { children?: ReactNode; radius?: number; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={styles.cardShadow}>
-      <View style={styles.card}>{children}</View>
+    <View style={[styles.surface, { borderRadius: radius }, style]}>
+      <BlurView intensity={40} tint="light" style={StyleSheet.absoluteFill} />
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.surfaceTint]} />
+      {children}
+    </View>
+  );
+}
+
+/** A frosted card (see GlassSurface), 24dp round. */
+export function GlassCard({ children }: { children: ReactNode }) {
+  return <GlassSurface>{children}</GlassSurface>;
+}
+
+/**
+ * A glass page's answer, straight on the wash as Revolut's Merchant screen
+ * sets it (no card): the label, the total centred in Allo, its line, and the
+ * period control under it.
+ */
+export function GlassOpenHero({ label, amount, line, period }: { label: string; amount: number; line: string; period?: ReactNode }) {
+  const value = formatInr(amount);
+  const dot = value.lastIndexOf('.');
+  return (
+    <View accessible={!period} accessibilityLabel={`${label}, ${value}, ${line}`} style={styles.openHero}>
+      <Text style={styles.openHeroLabel}>{label}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.3} style={styles.openHeroAmount}>
+        {dot === -1 ? value : value.slice(0, dot)}
+        {dot === -1 ? null : <Text style={styles.openHeroPaise}>{value.slice(dot)}</Text>}
+      </Text>
+      <Text maxFontSizeMultiplier={1.6} style={styles.heroLine}>{line}</Text>
+      {period ? <View style={styles.openHeroPeriod}>{period}</View> : null}
+    </View>
+  );
+}
+
+export type GlassActionItem = { label: string; icon: string; onPress?: () => void };
+
+/** Round frosted actions with their names under them (Revolut: Get paid, Payout, Integrations, More). */
+export function GlassActions({ actions }: { actions: GlassActionItem[] }) {
+  return (
+    <View style={styles.actions}>
+      {actions.map((action) => (
+        <TouchableRipple key={action.label} onPress={action.onPress} borderless accessibilityRole="button" accessibilityLabel={action.label} style={styles.action}>
+          <View style={styles.actionContent}>
+            <GlassSurface radius={26} style={styles.actionCircle}>
+              <View style={styles.actionIcon}>
+                <Icon source={action.icon} size={22} color={INK} />
+              </View>
+            </GlassSurface>
+            <Text numberOfLines={2} maxFontSizeMultiplier={1.4} style={styles.actionLabel}>
+              {action.label}
+            </Text>
+          </View>
+        </TouchableRipple>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * One record in a glass list, as Revolut's Transfers rows: a round tinted
+ * icon, the title with a muted line under it (the status in words, red when
+ * it failed), and the amount at the end — struck through when the money
+ * never came. No rules, chevrons or badges.
+ */
+export function GlassListRow({
+  icon,
+  title,
+  meta,
+  status,
+  tone = 'neutral',
+  amount,
+  onPress,
+  accessibilityLabel,
+}: {
+  icon: string;
+  title: string;
+  meta: string;
+  status?: string;
+  tone?: 'neutral' | 'warning' | 'danger';
+  amount: number;
+  onPress?: () => void;
+  accessibilityLabel?: string;
+}) {
+  const value = formatInr(amount);
+  const dot = value.lastIndexOf('.');
+  const failed = tone === 'danger';
+  return (
+    <TouchableRipple onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
+      <View style={styles.listRow}>
+        <View style={[styles.listIcon, failed && styles.listIconDanger]}>
+          <Icon source={icon} size={20} color={failed ? '#b91c1c' : '#365314'} />
+        </View>
+        <View style={styles.listText}>
+          <Text numberOfLines={1} style={styles.listTitle}>
+            {title}
+          </Text>
+          <Text numberOfLines={2} style={styles.rowMuted}>
+            {meta}
+            {status ? (
+              <>
+                {' · '}
+                <Text style={tone === 'danger' ? styles.statusDanger : tone === 'warning' ? styles.statusWarning : null}>{status}</Text>
+              </>
+            ) : null}
+          </Text>
+        </View>
+        <Text style={[styles.listAmount, failed && styles.listAmountVoid]}>
+          {dot === -1 ? value : value.slice(0, dot)}
+          {dot === -1 ? null : <Text style={[styles.listAmount, styles.listPaise, failed && styles.listAmountVoid]}>{value.slice(dot)}</Text>}
+        </Text>
+      </View>
+    </TouchableRipple>
+  );
+}
+
+/** A day's heading inside a glass list: the day, and its total at the end. */
+export function GlassListDay({ label, total }: { label: string; total?: string }) {
+  return (
+    <View accessibilityRole="header" style={styles.listDay}>
+      <Text style={styles.listDayLabel}>{label}</Text>
+      {total ? <Text style={styles.listDayLabel}>{total}</Text> : null}
     </View>
   );
 }
@@ -554,14 +678,8 @@ export const glassCardShadow = {
 /** The frosted card look, for cards built elsewhere (Explore products). */
 export const glassCardStyle = {
   borderRadius: GLASS_RADIUS,
-  backgroundColor: 'rgba(255,255,255,0.86)',
-  borderWidth: 1,
-  borderColor: 'rgba(255,255,255,0.9)',
-  shadowColor: '#1f3b0d',
-  shadowOpacity: 0.06,
-  shadowRadius: 10,
-  shadowOffset: { width: 0, height: 6 },
-  elevation: 2,
+  // No blur on a plain View: a touch more white than GlassSurface's tint, so it reads the same.
+  backgroundColor: 'rgba(255,255,255,0.62)',
 } as const;
 
 const NUMERIC = { fontVariant: ['tabular-nums', 'stylistic-one'] as ('tabular-nums' | 'stylistic-one')[] };
@@ -595,6 +713,31 @@ const styles = StyleSheet.create({
   pageScope: { borderRadius: 8, paddingHorizontal: 6 },
   pageScopeRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   pageScopeLabel: { flexShrink: 1, fontFamily: Fonts.regular, fontSize: 13, lineHeight: 18, color: MUTED },
+  surface: { overflow: 'hidden' },
+  surfaceTint: { backgroundColor: 'rgba(255,255,255,0.55)' },
+  openHero: { alignItems: 'center', gap: 2, paddingTop: 20, paddingBottom: 8, paddingHorizontal: GLASS.inset },
+  openHeroLabel: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: '#262626' },
+  openHeroAmount: { maxWidth: '100%', fontFamily: Fonts.figure, fontSize: 40, lineHeight: 48, letterSpacing: -1, color: INK, ...NUMERIC },
+  openHeroPaise: { fontFamily: Fonts.figure, fontSize: 28, letterSpacing: -0.7, color: MUTED },
+  openHeroPeriod: { marginTop: 12 },
+  actions: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 8 },
+  action: { flex: 1, maxWidth: 96, borderRadius: 12 },
+  actionContent: { alignItems: 'center', gap: 8, paddingVertical: 4 },
+  actionCircle: { width: 52, height: 52 },
+  actionIcon: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
+  actionLabel: { fontFamily: Fonts.medium, fontSize: 13, lineHeight: 16, color: '#262626', textAlign: 'center' },
+  listRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: GLASS.inset, paddingVertical: 10 },
+  listIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#e4f3cf' },
+  listIconDanger: { backgroundColor: '#fde8e8' },
+  listText: { flex: 1, gap: 2, minWidth: 0 },
+  listTitle: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 22, color: INK },
+  listAmount: { fontFamily: Fonts.medium, fontSize: 16, lineHeight: 22, color: INK, ...NUMERIC },
+  listPaise: { color: PAISE },
+  listAmountVoid: { color: MUTED, textDecorationLine: 'line-through' },
+  statusDanger: { color: '#b91c1c' },
+  statusWarning: { color: '#92400e' },
+  listDay: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingHorizontal: GLASS.inset, paddingTop: 16, paddingBottom: 4 },
+  listDayLabel: { fontFamily: Fonts.medium, fontSize: 13, lineHeight: 18, color: MUTED, ...NUMERIC },
   cardShadow: { borderRadius: GLASS_RADIUS, shadowColor: '#1f3b0d', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
   card: {
     borderRadius: GLASS_RADIUS,

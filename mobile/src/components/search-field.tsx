@@ -6,6 +6,8 @@ import { MIN_RADIUS } from '@/constants/shape';
 import { Fonts, OPEN_DIGITS } from '@/constants/theme';
 
 type SearchFieldProps = {
+  /** The glass pages (glass Home trial): a faint ink track, no border, like Revolut's list controls. */
+  glass?: boolean;
   value: string;
   onChangeText: (value: string) => void;
   placeholder: string;
@@ -23,14 +25,14 @@ type SearchFieldProps = {
  * from a plain TextInput rather than Paper's Searchbar/TextInput.Icon, whose
  * icon buttons are fixed circles, so the shape follows the concentric rule.
  */
-export function SearchField({ value, onChangeText, placeholder, radius, autoFocus, height = 40, focusRequest }: SearchFieldProps) {
+export function SearchField({ value, onChangeText, placeholder, radius, autoFocus, height = 40, focusRequest, glass = false }: SearchFieldProps) {
   const theme = useTheme();
   const input = useRef<TextInput>(null);
   useEffect(() => {
     if (focusRequest) input.current?.focus();
   }, [focusRequest]);
   return (
-    <View style={[styles.field, { height, borderRadius: radius, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surface }]}>
+    <View style={[styles.field, { height, borderRadius: radius, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surface }, glass && { borderWidth: 0, backgroundColor: 'rgba(10,10,10,0.05)' }]}>
       {/* Never squeezed out by the input on narrow screens. */}
       <View style={styles.icon}>
         <Icon source="magnifying-glass" size={16} color={theme.colors.onSurfaceVariant} />

@@ -178,7 +178,7 @@ const sameDrafts = (a: Draft[], b: Draft[]) => JSON.stringify(a) === JSON.string
  * multiple choices return on Done. Nothing applies until Apply, and Reset only
  * resets the drafts. The button counts the filters that are set.
  */
-export function FiltersButton({ filters, height }: { filters: ListingFilter[]; height?: number }) {
+export function FiltersButton({ filters, height, glass = false }: { filters: ListingFilter[]; height?: number; /** The glass pages: a round 40dp button on a faint ink track, the count on its corner. */ glass?: boolean }) {
   const theme = useTheme();
   const { height: windowHeight } = useWindowDimensions();
   const [open, setOpen] = useState(false);
@@ -212,6 +212,7 @@ export function FiltersButton({ filters, height }: { filters: ListingFilter[]; h
   return (
     <>
       <FiltersTrigger
+        glass={glass}
         count={count}
         height={height}
         // The app pages (Figma 7249:191734): a list with one choice names it, as a dropdown ("Status ▾").
@@ -442,10 +443,29 @@ function FacetPicker({
  * a badge counts them, so a filtered list is obvious at a
  * glance.
  */
-function FiltersTrigger({ count, height = 36, single, onPress }: { count: number; height?: number; single?: string; onPress: () => void }) {
+function FiltersTrigger({ count, height = 36, single, onPress, glass = false }: { count: number; height?: number; single?: string; onPress: () => void; glass?: boolean }) {
   const theme = useTheme();
   const active = count > 0;
   const appColors = useAppColors();
+  if (glass) {
+    return (
+      <View>
+        <TouchableRipple
+          onPress={onPress}
+          borderless
+          accessibilityRole="button"
+          accessibilityLabel={active ? `Filters, ${count} applied` : 'Filters'}
+          style={[styles.glassTrigger, active && { backgroundColor: appColors.highlight }]}>
+          <Icon source="funnel" size={18} color="#0a0a0a" />
+        </TouchableRipple>
+        {active ? (
+          <View pointerEvents="none" style={[styles.badge, styles.glassBadge, { backgroundColor: '#0a0a0a' }]}>
+            <Text style={[styles.badgeLabel, { color: '#ffffff' }]}>{count}</Text>
+          </View>
+        ) : null}
+      </View>
+    );
+  }
   return (
     <TouchableRipple
       onPress={onPress}
@@ -580,6 +600,8 @@ const BADGE_SIZE = 18;
 
 const styles = StyleSheet.create({
   // Page-level control, like the toolbar's action buttons.
+  glassTrigger: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(10,10,10,0.05)' },
+  glassBadge: { position: 'absolute', top: -2, right: -2 },
   trigger: { borderRadius: Shape.small, borderWidth: 1, justifyContent: 'center', paddingHorizontal: 12 },
   triggerContent: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   triggerLabel: { fontFamily: Fonts.medium, fontSize: 12, lineHeight: 16 },

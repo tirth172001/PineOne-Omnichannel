@@ -6,7 +6,9 @@ import { Button, Icon, Text, useTheme } from 'react-native-paper';
 import { ListingCard } from '@/components/listing-hero/listing-card';
 import { useGlassPage } from '@/components/app-tabs';
 import { AnswerHero, HERO_OVERLAP } from '@/components/listing-hero/answer-hero';
-import { GlassPeriodHero, glassCardFace, glassCardShadow } from '@/components/overview/glass-home';
+import { GlassActions, GlassListDay, GlassListRow, GlassOpenHero, GlassSurface } from '@/components/overview/glass-home';
+import { FiltersButton } from '@/components/shared/filters-sheet';
+import { SearchField } from '@/components/search-field';
 import { DateButton, type RangeScope, type RangeValue, rangePhrase, resolveRange } from '@/components/listing-hero/time-scope';
 import { DayGroupedList, dayTotals, displayTimestamp, groupByDay, sortNewestFirst } from '@/components/shared/day-groups';
 import { EmailReportSheet } from '@/components/shared/email-report-sheet';
@@ -17,11 +19,12 @@ import { DotStatusBadge, STATUS_DOT_TONE } from '@/components/shared/status';
 import { useShellTabs } from '@/components/shell-tabs';
 import { APP_PAGE_LAYOUT } from '@/constants/experiments';
 import { Shape } from '@/constants/shape';
+import { Fonts } from '@/constants/theme';
 import { formatCount, formatInr } from '@/data/common';
 import { parseDisplayDate, transactionRows } from '@/data/transactions';
 import { useBusiness } from '@/hooks/use-business';
 
-import { PaymentRow } from './payment-row';
+import { PAY_MODE_ICON, PaymentRow } from './payment-row';
 import {
   type ListingMode,
   MORE_FILTER_CATEGORIES,
@@ -145,16 +148,100 @@ export function TransactionsHeroView() {
     maxDays: 90,
   };
 
-  return (
-    <View style={[styles.container, glass && styles.glassContainer]}>
-      {glass ? (
-        <GlassPeriodHero
-          title="Total volume"
+  const filters = [
+    selectFilter({ label: 'Status', options: STATUS_OPTIONS, value: statusFilter, onApply: resetList(setStatusFilter) }),
+    ...(mode === 'online'
+      ? [selectFilter({ label: 'Type', options: TRANSACTION_TYPE_OPTIONS, value: transactionTypeFilter, onApply: resetList(setTransactionTypeFilter) })]
+      : [
+          selectFilter({ label: 'Mode', options: PAYMENT_MODE_OPTIONS, value: paymentModeFilter, onApply: resetList(setPaymentModeFilter) }),
+          selectFilter({ label: 'Provider', options: PROVIDER_OPTIONS, value: providerFilter, onApply: resetList(setProviderFilter) }),
+          { type: 'more' as const, categories: MORE_FILTER_CATEGORIES, applied: moreFilters, onApply: resetList(setMoreFilters) },
+        ]),
+  ];
+
+  if (glass) {
+    // The Revolut reference (Figma 6228:461, Merchant + Transfers): the answer on the wash, round actions, then one frosted card of records.
+    const totals = dayTotals(filteredRows, (row) => row.date, (row) => row.amount);
+    return (
+      <View style={styles.glassContainer}>
+        <GlassOpenHero
+          label="Total volume"
           amount={collected}
           line={periodRows.length ? `${formatCount(periodRows.length)} ${periodRows.length === 1 ? 'payment' : 'payments'} collected` : `No payments ${phrase}`}
           period={<DateButton scope={periodScope} glass />}
         />
-      ) : <AnswerHero
+        <GlassActions
+          actions={[
+            { label: 'Analytics', icon: 'chart-bar', onPress: () => router.push('/payments/transactions/analytics') },
+            ...(mode === 'in-store' ? [{ label: 'Email report', icon: 'envelope-simple', onPress: () => setEmailOpen(true) }] : []),
+            { label: 'Download', icon: 'download-simple' },
+            ...(mode === 'online' ? [{ label: 'Verify IMEI', icon: 'device-mobile' }] : []),
+          ]}
+        />
+        <GlassSurface>
+          <View style={styles.glassTools}>
+            <View style={styles.flex}>
+              <SearchField
+                glass
+                value={search}
+                onChangeText={resetList(setSearch)}
+                placeholder="Search payments"
+                radius={20}
+                height={40}
+                focusRequest={focusSearch}
+              />
+            </View>
+            <FiltersButton filters={filters} glass />
+          </View>
+          {refundHint && statusFilter === 'success' ? (
+            <View style={styles.glassHint}>
+              <Text variant="bodyMedium" style={styles.flex}>
+                Pick the payment to refund. Showing successful payments.
+              </Text>
+              <Button mode="text" compact onPress={() => { setRefundHint(false); resetList(setStatusFilter)('all'); }}>
+                Show all
+              </Button>
+            </View>
+          ) : null}
+          {filteredRows.length !== periodRows.length ? (
+            <Text accessibilityLiveRegion="polite" style={[styles.glassSummary, { color: theme.colors.onSurfaceVariant }]}>
+              Showing {filteredRows.length} of {periodRows.length} payments · {formatInr(filteredRows.reduce((sum, row) => sum + row.amount, 0)).replace(/\.00$/, '')}
+            </Text>
+          ) : null}
+          {visibleRows.length ? (
+            groupByDay(visibleRows, (row) => row.date).map((group) => (
+              <View key={group.day}>
+                <GlassListDay label={group.label} total={totals.get(group.day)?.amount !== undefined ? formatInr(totals.get(group.day)!.amount!).replace(/\.00$/, '') : undefined} />
+                {group.rows.map((row) => (
+                  <GlassListRow
+                    key={row.transactionId}
+                    icon={PAY_MODE_ICON[row.paymentMode]}
+                    title={row.paymentLabel}
+                    meta={row.time}
+                    status={row.status.label}
+                    tone={row.status.tone === 'failed' ? 'danger' : row.status.tone === 'processing' ? 'warning' : 'neutral'}
+                    amount={row.amount}
+                    onPress={() => router.push(`/payments/transactions/${row.transactionId}?channel=${mode}`)}
+                    accessibilityLabel={`${formatInr(row.amount)}, ${row.paymentLabel}, ${row.time}, ${row.status.label}`}
+                  />
+                ))}
+              </View>
+            ))
+          ) : (
+            <Text style={[styles.glassEmpty, { color: theme.colors.onSurfaceVariant }]}>
+              {periodRows.length ? 'No payments match. Try clearing the search or filters.' : `No payments ${phrase}.`}
+            </Text>
+          )}
+          <LazyListFooter lazy={lazy} total={filteredRows.length} noun="payments" />
+        </GlassSurface>
+        <EmailReportSheet visible={emailOpen} onDismiss={() => setEmailOpen(false)} />
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <AnswerHero
         views={[
           {
             key: 'collected',
@@ -176,12 +263,11 @@ export function TransactionsHeroView() {
             },
           },
         ]}
-      />}
+      />
 
       <ListingCard
-        // Rides up over the hero's foot, so the answer and the records join without a seam; on glass, its own frosted card.
-        style={glass ? glassCardShadow : styles.overHero}
-        cardStyle={glass ? glassCardFace : undefined}
+        // Rides up over the hero's foot, so the answer and the records join without a seam.
+        style={styles.overHero}
         // The list follows the hero's period, so it says which.
         periodPhrase={phrase}
         notice={
@@ -208,16 +294,7 @@ export function TransactionsHeroView() {
         onSearchChange={resetList(setSearch)}
         searchPlaceholder={APP_PAGE_LAYOUT ? 'Search trxns' : mode === 'in-store' ? 'Search by any ID' : 'Search by any value'}
         focusSearch={focusSearch}
-        filters={[
-          selectFilter({ label: 'Status', options: STATUS_OPTIONS, value: statusFilter, onApply: resetList(setStatusFilter) }),
-          ...(mode === 'online'
-            ? [selectFilter({ label: 'Type', options: TRANSACTION_TYPE_OPTIONS, value: transactionTypeFilter, onApply: resetList(setTransactionTypeFilter) })]
-            : [
-                selectFilter({ label: 'Mode', options: PAYMENT_MODE_OPTIONS, value: paymentModeFilter, onApply: resetList(setPaymentModeFilter) }),
-                selectFilter({ label: 'Provider', options: PROVIDER_OPTIONS, value: providerFilter, onApply: resetList(setProviderFilter) }),
-                { type: 'more' as const, categories: MORE_FILTER_CATEGORIES, applied: moreFilters, onApply: resetList(setMoreFilters) },
-              ]),
-        ]}
+        filters={filters}
         actions={[
           { label: 'Analytics', icon: 'chart-bar', onPress: () => router.push('/payments/transactions/analytics') },
           ...(mode === 'in-store' ? [{ label: 'Email filtered', icon: 'envelope-simple', onPress: () => setEmailOpen(true) }] : []),
@@ -256,7 +333,11 @@ export function TransactionsHeroView() {
 const styles = StyleSheet.create({
   container: { gap: 16 },
   // Glass pages: 16 from the screen's edges, as Home (the tab content is padded 8).
-  glassContainer: { marginHorizontal: 8 },
+  glassContainer: { marginHorizontal: 8, gap: 16 },
+  glassTools: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 16, paddingBottom: 4 },
+  glassHint: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginTop: 8, paddingLeft: 12, borderRadius: 12, backgroundColor: 'rgba(10,10,10,0.05)' },
+  glassSummary: { paddingHorizontal: 16, paddingTop: 8, fontFamily: Fonts.medium, fontSize: 12, lineHeight: 16 },
+  glassEmpty: { padding: 16, fontFamily: Fonts.regular, fontSize: 14, lineHeight: 20 },
   // The container's gap plus the hero's open foot.
   overHero: { marginTop: -(16 + HERO_OVERLAP) },
   flex: { flex: 1 },
