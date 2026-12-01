@@ -756,7 +756,8 @@ const styles = StyleSheet.create({
   pageScopeLabel: { flexShrink: 1, fontFamily: Fonts.regular, fontSize: 13, lineHeight: 18, color: MUTED },
   surface: { overflow: 'hidden' },
   surfaceTint: { backgroundColor: 'rgba(255,255,255,0.55)' },
-  openHero: { alignItems: 'center', gap: 2, paddingTop: 32, paddingBottom: 8, paddingHorizontal: GLASS.inset },
+  // Room above and below the total, so it stands apart from the header and the actions.
+  openHero: { alignItems: 'center', gap: 2, paddingTop: 48, paddingBottom: 32, paddingHorizontal: GLASS.inset },
   openHeroLabel: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: '#262626' },
   openHeroAmount: { maxWidth: '100%', fontFamily: Fonts.figure, fontSize: 40, lineHeight: 48, letterSpacing: -1.4, color: INK, ...NUMERIC },
   openHeroPaise: { fontFamily: Fonts.figure, fontSize: 28, letterSpacing: -1, color: MUTED },

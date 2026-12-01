@@ -618,7 +618,7 @@ const BADGE_SIZE = 18;
 const styles = StyleSheet.create({
   // Page-level control, like the toolbar's action buttons.
   glassTrigger: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.62)' },
-  glassPill: { width: undefined, paddingHorizontal: 14 },
+  glassPill: { width: 'auto', paddingHorizontal: 14 },
   glassPillContent: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   glassPillLabel: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: '#0a0a0a' },
   glassBadge: { position: 'absolute', top: -2, right: -2 },
