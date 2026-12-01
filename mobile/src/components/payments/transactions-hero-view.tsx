@@ -6,7 +6,7 @@ import { Button, Icon, Text, useTheme } from 'react-native-paper';
 import { ListingCard } from '@/components/listing-hero/listing-card';
 import { useGlassPage } from '@/components/app-tabs';
 import { AnswerHero, HERO_OVERLAP } from '@/components/listing-hero/answer-hero';
-import { GlassActions, GlassDayCard, GlassListDay, GlassListHeader, GlassListRow, GlassOpenHero, GlassSurface } from '@/components/overview/glass-home';
+import { GlassActions, GlassDayCard, GlassListControls, GlassListDay, GlassListRow, GlassOpenHero, GlassSurface } from '@/components/overview/glass-home';
 import { FiltersButton } from '@/components/shared/filters-sheet';
 import { DateButton, type RangeScope, type RangeValue, rangePhrase, resolveRange } from '@/components/listing-hero/time-scope';
 import { DayGroupedList, dayTotals, displayTimestamp, groupByDay, sortNewestFirst } from '@/components/shared/day-groups';
@@ -179,26 +179,26 @@ export function TransactionsHeroView() {
                 ? `${formatCount(filteredRows.length)} of ${formatCount(periodRows.length)} payments match`
                 : `${formatCount(periodRows.length)} ${periodRows.length === 1 ? 'payment' : 'payments'}`
           }
-          period={<DateButton scope={periodScope} glass />}
+          period={
+            <GlassListControls
+              leading={<DateButton scope={periodScope} glass />}
+              search={search}
+              onSearchChange={resetList(setSearch)}
+              searchPlaceholder="Search payments"
+              focusRequest={focusSearch}
+              filters={<FiltersButton filters={filters} glass />}
+            />
+          }
         />
         <GlassActions
           actions={[
-            { label: 'Analytics', icon: 'chart', onPress: () => router.push('/payments/transactions/analytics') },
-            ...(mode === 'in-store' ? [{ label: 'Email report', icon: 'envelope' as const, onPress: () => setEmailOpen(true) }] : []),
+            // The page's two options (user decision): email or download the payments listed.
+            { label: 'Email report', icon: 'envelope', onPress: () => setEmailOpen(true) },
             { label: 'Download', icon: 'download' },
-            ...(mode === 'online' ? [{ label: 'Verify IMEI', icon: 'mobile' as const }] : []),
           ]}
         />
-        {/* The records: a heading with search and filters, then one card per day with its date above it (Revolut's date groups). */}
+        {/* The records: one card per day with its date above it (Revolut's date groups); search and filters sit with the dates up top. */}
         <View style={styles.glassList}>
-          <GlassListHeader
-            title="Past payments"
-            search={search}
-            onSearchChange={resetList(setSearch)}
-            searchPlaceholder="Search payments"
-            focusRequest={focusSearch}
-            filters={<FiltersButton filters={filters} glass />}
-          />
           {refundHint && statusFilter === 'success' ? (
             <GlassSurface style={styles.glassHint}>
               <Text variant="bodyMedium" style={styles.flex}>
@@ -339,8 +339,8 @@ const styles = StyleSheet.create({
   container: { gap: 16 },
   // Glass pages: 16 from the screen's edges, as Home (the tab content is padded 8).
   glassContainer: { marginHorizontal: 8, gap: 16 },
-  // The heading, then each day: 16 apart, as the cards above.
-  glassList: { gap: 16, marginTop: 8 },
+  // 32 between one day's card and the next day's date, so the days read as separate groups.
+  glassList: { gap: 32, marginTop: 8 },
   glassHint: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16 },
   glassEmpty: { padding: 16, fontFamily: Fonts.regular, fontSize: 14, lineHeight: 20 },
   // The container's gap plus the hero's open foot.

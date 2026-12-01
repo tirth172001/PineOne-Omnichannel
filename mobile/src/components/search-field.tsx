@@ -33,7 +33,7 @@ export function SearchField({ value, onChangeText, placeholder, radius, autoFocu
     if (focusRequest) input.current?.focus();
   }, [focusRequest]);
   return (
-    <View style={[styles.field, { height, borderRadius: radius, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surface }, glass && { borderWidth: 0, backgroundColor: 'rgba(10,10,10,0.05)' }]}>
+    <View style={[styles.field, { height, borderRadius: radius, borderColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surface }, glass && { borderWidth: 0, backgroundColor: 'transparent' }]}>
       {/* Never squeezed out by the input on narrow screens. */}
       <View style={styles.icon}>
         {glass ? <Reicon name="search" size={18} color="#5c5c5c" /> : <Icon source="magnifying-glass" size={16} color={theme.colors.onSurfaceVariant} />}

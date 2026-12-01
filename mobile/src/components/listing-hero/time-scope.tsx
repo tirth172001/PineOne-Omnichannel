@@ -293,8 +293,8 @@ function RangeSheet({ scope, visible, onDismiss }: { scope: RangeScope; visible:
 export const TIME_CONTROL_HEIGHT = 36;
 
 const styles = StyleSheet.create({
-  glassPill: { flexShrink: 0, height: 32, borderRadius: 16, backgroundColor: 'rgba(10,10,10,0.05)' },
-  glassPillContent: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12 },
+  glassPill: { flexShrink: 0, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.62)' },
+  glassPillContent: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14 },
   glassPillLabel: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: '#0a0a0a' },
   flex: { flex: 1 },
   dateButton: { borderRadius: Shape.small, borderWidth: 1, height: TIME_CONTROL_HEIGHT, justifyContent: 'center' },

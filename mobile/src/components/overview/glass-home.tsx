@@ -295,20 +295,20 @@ export function GlassListDay({ label, total }: { label: string; total?: string }
 }
 
 /**
- * A glass list's heading, on the wash: its title, then search and filters as
- * small round buttons, so they don't compete with the records. Search opens
- * into a field across the row (closing clears it); it stays open while
- * there's a query.
+ * What a glass page's total covers, in one quiet row above it: the dates
+ * (`leading`, e.g. the date pill), then search and filters as small round
+ * buttons — no title, so they don't crowd the page. Search opens the row
+ * into a field (✕ closes and clears it); it stays open while there's a query.
  */
-export function GlassListHeader({
-  title,
+export function GlassListControls({
+  leading,
   search,
   onSearchChange,
   searchPlaceholder,
   focusRequest,
   filters,
 }: {
-  title: string;
+  leading?: ReactNode;
   search: string;
   onSearchChange: (value: string) => void;
   searchPlaceholder: string;
@@ -324,30 +324,33 @@ export function GlassListHeader({
     if (focusRequest) setOpen(true);
   }
   const expanded = open || search.length > 0;
-  return (
-    <View style={styles.listHeader}>
-      {expanded ? (
-        <GlassSurface radius={20} style={styles.listSearch}>
+  const toggle = (
+    <TouchableRipple
+      onPress={() => {
+        if (expanded) onSearchChange('');
+        setOpen(!expanded);
+      }}
+      borderless
+      accessibilityRole="button"
+      accessibilityLabel={expanded ? 'Close search' : 'Search'}
+      style={styles.controlButton}>
+      <Reicon name={expanded ? 'x' : 'search'} size={20} />
+    </TouchableRipple>
+  );
+  if (expanded) {
+    return (
+      <View style={[styles.controls, styles.controlsSearching]}>
+        <View style={styles.controlSearch}>
           <SearchField glass value={search} onChangeText={onSearchChange} placeholder={searchPlaceholder} radius={20} height={40} autoFocus={open} focusRequest={focusRequest} />
-        </GlassSurface>
-      ) : (
-        <Text accessibilityRole="header" numberOfLines={1} style={styles.listHeaderTitle}>
-          {title}
-        </Text>
-      )}
-      <TouchableRipple
-        onPress={() => {
-          if (expanded) onSearchChange('');
-          setOpen(!expanded);
-        }}
-        borderless
-        accessibilityRole="button"
-        accessibilityLabel={expanded ? 'Close search' : 'Search'}
-        style={styles.listHeaderButton}>
-        <GlassSurface radius={20} style={styles.listHeaderButtonFace}>
-          <Reicon name={expanded ? 'x' : 'search'} size={20} />
-        </GlassSurface>
-      </TouchableRipple>
+        </View>
+        {toggle}
+      </View>
+    );
+  }
+  return (
+    <View style={styles.controls}>
+      {leading}
+      {toggle}
       {filters}
     </View>
   );
@@ -789,7 +792,7 @@ const styles = StyleSheet.create({
   openHeroLabel: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: '#262626' },
   openHeroAmount: { maxWidth: '100%', fontFamily: Fonts.figure, fontSize: 40, lineHeight: 48, letterSpacing: -1.4, color: INK, ...NUMERIC },
   openHeroPaise: { fontFamily: Fonts.figure, fontSize: 28, letterSpacing: -1, color: MUTED },
-  openHeroPeriod: { marginBottom: 12 },
+  openHeroPeriod: { alignSelf: 'stretch', marginBottom: 12 },
   actions: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 8 },
   action: { flex: 1, maxWidth: 96, borderRadius: 12 },
   actionContent: { alignItems: 'center', gap: 8, paddingVertical: 4 },
@@ -817,11 +820,11 @@ const styles = StyleSheet.create({
   listDay: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, paddingHorizontal: GLASS.inset, paddingBottom: 8 },
   listDayLabel: { fontFamily: Fonts.semiBold, fontSize: 14, lineHeight: 20, color: '#262626', ...NUMERIC },
   listDayTotal: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: MUTED, ...NUMERIC },
-  listHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, paddingLeft: GLASS.inset },
-  listHeaderTitle: { flex: 1, fontFamily: Fonts.semiBold, fontSize: 18, lineHeight: 24, color: INK },
-  listSearch: { flex: 1 },
-  listHeaderButton: { borderRadius: 20 },
-  listHeaderButtonFace: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  // Dates, search and filters: one centred row of 40dp white controls, 8 apart.
+  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 40 },
+  controlsSearching: { alignSelf: 'stretch', paddingHorizontal: GLASS.inset },
+  controlSearch: { flex: 1, borderRadius: 20, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.62)' },
+  controlButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.62)' },
   cardShadow: { borderRadius: GLASS_RADIUS, shadowColor: '#1f3b0d', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
   card: {
     borderRadius: GLASS_RADIUS,
