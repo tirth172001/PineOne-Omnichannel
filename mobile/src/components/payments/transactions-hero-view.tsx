@@ -6,7 +6,7 @@ import { Button, Icon, Text, useTheme } from 'react-native-paper';
 import { ListingCard } from '@/components/listing-hero/listing-card';
 import { useGlassPage } from '@/components/app-tabs';
 import { AnswerHero, HERO_OVERLAP } from '@/components/listing-hero/answer-hero';
-import { GlassActions, GlassDayCard, GlassListControls, GlassListDay, GlassListRow, GlassOpenHero, GlassSurface } from '@/components/overview/glass-home';
+import { GlassActions, GlassDayCard, GlassListDay, GlassListRow, GlassOpenHero, GlassSearchBar, GlassSurface } from '@/components/overview/glass-home';
 import { FiltersButton } from '@/components/shared/filters-sheet';
 import { DateButton, type RangeScope, type RangeValue, rangePhrase, resolveRange } from '@/components/listing-hero/time-scope';
 import { DayGroupedList, dayTotals, displayTimestamp, groupByDay, sortNewestFirst } from '@/components/shared/day-groups';
@@ -169,6 +169,14 @@ export function TransactionsHeroView() {
     const totals = dayTotals(filteredRows, (row) => row.date, (row) => row.amount);
     return (
       <View style={styles.glassContainer}>
+        {/* Search first, under the page's title, with filters at its end; the total comes after a clear gap. */}
+        <GlassSearchBar
+          search={search}
+          onSearchChange={resetList(setSearch)}
+          placeholder="Search payments"
+          focusRequest={focusSearch}
+          filters={<FiltersButton filters={filters} glass />}
+        />
         {/* The total follows everything that narrows the list (dates, search, filters), so it always adds up to what's listed. */}
         <GlassOpenHero
           amount={filteredAmount}
@@ -179,16 +187,7 @@ export function TransactionsHeroView() {
                 ? `${formatCount(filteredRows.length)} of ${formatCount(periodRows.length)} payments match`
                 : `${formatCount(periodRows.length)} ${periodRows.length === 1 ? 'payment' : 'payments'}`
           }
-          period={
-            <GlassListControls
-              leading={<DateButton scope={periodScope} glass />}
-              search={search}
-              onSearchChange={resetList(setSearch)}
-              searchPlaceholder="Search payments"
-              focusRequest={focusSearch}
-              filters={<FiltersButton filters={filters} glass />}
-            />
-          }
+          period={<DateButton scope={periodScope} glass />}
         />
         <GlassActions
           actions={[
