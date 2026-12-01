@@ -7,6 +7,7 @@ import { useTheme } from 'react-native-paper';
 import { HeaderActionsProvider, HeaderActionsSlot, useHeaderActionsStore } from '@/components/header-actions';
 import { useAiNudges, WhatsNew } from '@/components/whats-new';
 import { AppHeader, BackButton, useCollapsingHeader } from '@/components/page-header';
+import { GlassBackground, GlassHomeHeader } from '@/components/overview/glass-home';
 import { ScopeIntroProvider, useScopeLine } from '@/components/scope-intro';
 import { ScopeSwitcherProvider, useOpenScopeSwitcher } from '@/components/scope-switcher';
 import { ScreenTabs } from '@/components/screen-tabs';
@@ -462,8 +463,13 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
   const hasTabs = screenTabs !== null;
   const scopeLine = useScopeLine(scope);
 
+  // Glass Home trial (Figma 8489:51790): a lime wash behind the page and the avatar + scope pill bar.
+  const glass = tab === 'index' && Boolean(business.organisation.glassHome);
+  const initials = CURRENT_USER.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      {glass ? <GlassBackground /> : null}
       <View style={{ flex: 1 }}>
         {/* Without the bar, content only needs to clear the home indicator. */}
         <TabNavBarContext.Provider value={{ height: showNav ? navHeight : bottomInset, hidden, onScroll, openModules }}>
@@ -475,7 +481,18 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
       </View>
 
       {/* Over the page, which scrolls up under it. */}
-      <AppHeader
+      {glass ? (
+        <GlassHomeHeader
+          onLayout={header.onBarLayout}
+          initials={initials}
+          avatarLabel={`${CURRENT_USER.name}, ${CURRENT_USER.roleLabel}`}
+          scope={business.scopeText(true)}
+          onPressScope={openScopeSwitcher}
+          onPressAvatar={profileNav.open}
+          unreadCount={notifications.unread}
+          scrollY={scrollY}
+        />
+      ) : <AppHeader
         onLayout={header.onBarLayout}
         // Modules outside the bar (devices, stores, users, payment links) are opened from the profile: Back returns there.
         leading={isProfilePage(navLayout, tab) ? <BackButton fallbackHref="/" /> : undefined}
@@ -495,7 +512,7 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
         surfaceOpacity={
           (tab === 'support' || tab === 'guide') && APP_PAGE_LAYOUT ? scrollY.interpolate({ inputRange: [0, 48], outputRange: [0, 1], extrapolate: 'clamp' }) : 1
         }
-      />
+      />}
       {screenTabs ? (
         // Docked under the header, on the same white.
         <View

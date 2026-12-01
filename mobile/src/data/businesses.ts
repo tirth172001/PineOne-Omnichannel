@@ -29,6 +29,12 @@ export type Organisation = {
    * (floatingLayout).
    */
   floatingNav?: { guide: boolean; agents: boolean };
+  /**
+   * Trial: Home in the glass direction (Figma 8489:51790): a lime gradient
+   * page, the avatar and a glass store / channel pill at the top, and
+   * frosted cards with centred hero figures. See glass-home.tsx.
+   */
+  glassHome?: boolean;
   shops: Shop[];
 };
 
@@ -97,6 +103,19 @@ export const ORGANISATIONS: Organisation[] = [
     shops: [
       { id: 'pv-anna-nagar', name: 'Anna Nagar', address: '2nd Avenue, Anna Nagar, Chennai', share: 0.5 },
       { id: 'pv-koramangala', name: 'Koramangala', address: '80 Feet Rd, Koramangala, Bengaluru', share: 0.5 },
+    ],
+  },
+  {
+    // Glass Home trial (Figma 8489:51790), on Poorvika's floating bar: Guide orb, no Agents.
+    id: 'fabindia',
+    name: 'FabIndia',
+    merchantId: 'MER-738723389064',
+    hasPartnerBank: true,
+    floatingNav: { guide: true, agents: false },
+    glassHome: true,
+    shops: [
+      { id: 'fi-lavelle', name: 'Lavelle Road', address: 'Lavelle Rd, Ashok Nagar, Bengaluru', share: 0.55 },
+      { id: 'fi-jayanagar', name: 'Jayanagar', address: '11th Main Rd, Jayanagar 4th Block, Bengaluru', share: 0.45 },
     ],
   },
 ];

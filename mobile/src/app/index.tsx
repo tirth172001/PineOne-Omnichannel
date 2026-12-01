@@ -4,6 +4,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 
 import { TabChrome, useTabNavBar, useTabScroll } from '@/components/app-tabs';
 import { ExploreProducts } from '@/components/overview/explore-products';
+import { GLASS_GAP, GlassOnDemandBanner, GlassPaymentsCard, GlassSettlementCard, glassCardStyle } from '@/components/overview/glass-home';
 import { OnDemandSheet } from '@/components/payments/on-demand-sheet';
 import { OnDemandBanner } from '@/components/overview/on-demand-banner';
 import type { OverviewDay } from '@/components/overview/overview-card';
@@ -13,7 +14,7 @@ import { TodaySettlementCard } from '@/components/overview/today-settlement-card
 import { usePullToRefresh } from '@/components/pull-to-refresh';
 import { PAGE_GAP, PAGE_PADDING } from '@/components/tab-screen';
 import { APP_PAGE_LAYOUT } from '@/constants/experiments';
-import { CHANNEL_MULTIPLIER, PINE_LABS_PAYMENT_SHARE, SETTLEMENT_SOURCES, TODAY_PAYMENTS, YESTERDAY_PAYMENTS } from '@/data/overview';
+import { CHANNEL_MULTIPLIER, PINE_LABS_PAYMENT_SHARE, SETTLEMENT_SOURCES, SETTLEMENT_TODAY, SETTLEMENT_YESTERDAY, TODAY_PAYMENTS, YESTERDAY_PAYMENTS } from '@/data/overview';
 import { useBusiness } from '@/hooks/use-business';
 
 /**
@@ -71,6 +72,49 @@ function OverviewContent() {
         ]
       : undefined;
 
+  if (organisation.glassHome) {
+    // Glass Home trial (Figma 8489:51790): the page wash and top bar come from TabChrome.
+    const hasPartner = Boolean(organisation.hasPartnerBank);
+    const yesterday = settlementDay === 'yesterday';
+    const settledDay = yesterday ? SETTLEMENT_YESTERDAY : SETTLEMENT_TODAY;
+    const settled = (settledDay.pinelabs.netAmount + (hasPartner ? settledDay['partner-bank'].netAmount : 0)) * scale;
+    const remaining = yesterday ? 0 : (SETTLEMENT_TODAY.pinelabs.pendingAmount + (hasPartner ? SETTLEMENT_TODAY['partner-bank'].pendingAmount : 0)) * scale;
+    return (
+      <View style={styles.area}>
+        <Animated.ScrollView
+          ref={attachPull}
+          refreshControl={refreshControl}
+          {...tabScroll.scrollProps}
+          contentContainerStyle={[styles.glassContent, { paddingTop: tabScroll.contentTop + 4, paddingBottom: 32 + navBar.height }]}>
+          <GlassPaymentsCard
+            totalAmount={totalAmount}
+            count={count}
+            sources={sources}
+            recent={(channel === 'online' ? TODAY_PAYMENTS.recentOnline : TODAY_PAYMENTS.recent).slice(0, 3)}
+            recentKind={channel === 'online' ? 'online' : 'in-store'}
+            day={paymentsDay}
+            onDayChange={setPaymentsDay}
+            onPressPayment={(transactionId) => router.push(`/payments/transactions/${transactionId}`)}
+            onPressHistory={() => router.navigate('/payments')}
+          />
+          <GlassSettlementCard
+            settled={settled}
+            line={settledDay.pinelabs.lastSettledLabel}
+            remaining={remaining}
+            nextPayout={SETTLEMENT_TODAY.pinelabs.nextSettlementLabel}
+            day={settlementDay}
+            onDayChange={setSettlementDay}
+            onPressHistory={() => router.navigate('/settlements')}
+          />
+          <GlassOnDemandBanner onPress={() => setOnDemandOpen(true)} />
+          <ExploreProducts onPressViewAll={navBar.openModules} onPressBanner={navBar.openModules} cardStyle={glassCardStyle} />
+        </Animated.ScrollView>
+        {pullIndicator}
+        <OnDemandSheet visible={onDemandOpen} onDismiss={() => setOnDemandOpen(false)} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.area}>
       <Animated.ScrollView
@@ -120,5 +164,6 @@ const styles = StyleSheet.create({
   // The app pages stack every card 8dp apart and 8dp from the screen's edges.
   content: { paddingHorizontal: PAGE_PADDING, gap: APP_PAGE_LAYOUT ? PAGE_GAP : 32 },
   area: { flex: 1 },
+  glassContent: { paddingHorizontal: PAGE_PADDING, gap: GLASS_GAP },
   cards: { gap: APP_PAGE_LAYOUT ? PAGE_GAP : 16 },
 });

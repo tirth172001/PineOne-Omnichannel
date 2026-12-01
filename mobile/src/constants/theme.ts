@@ -18,6 +18,8 @@ export const Fonts = {
   medium: 'InterDisplay-Medium',
   semiBold: 'InterDisplay-SemiBold',
   bold: 'InterDisplay-Bold',
+  /** Allo Bold: the glass Home's hero figures only (trial merchant FabIndia, Figma 8489:51790). */
+  figure: 'Allo-Bold',
   mono: 'monospace',
 } as const;
 
@@ -27,4 +29,5 @@ export const FONT_ASSETS = {
   [Fonts.medium]: require('../../assets/fonts/InterDisplay-Medium.ttf'),
   [Fonts.semiBold]: require('../../assets/fonts/InterDisplay-SemiBold.ttf'),
   [Fonts.bold]: require('../../assets/fonts/InterDisplay-Bold.ttf'),
+  [Fonts.figure]: require('../../assets/fonts/Allo-Bold.otf'),
 };
