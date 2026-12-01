@@ -79,7 +79,23 @@ const SECTION_MS = 600;
 // expo-blur's intensity is blur px × 5 on web (intensity 40 = 8px) and close to it on iOS.
 const PAGE_BLUR = 40;
 const SECTION_BLUR = 30;
-const EASE_OUT = Easing.out(Easing.cubic);
+/**
+ * An ease-out (cubic) from `from` to `to` over `start`…`start + duration` on the timeline, as
+ * interpolation keyframes: the native driver can't run an `easing` function inside an
+ * interpolation, so the curve is sampled into points instead (12 steps reads as smooth).
+ */
+function easeOut(start: number, duration: number, from: number, to: number) {
+  const steps = 12;
+  const inputRange: number[] = [];
+  const outputRange: number[] = [];
+  for (let step = 0; step <= steps; step += 1) {
+    const t = step / steps;
+    const eased = 1 - (1 - t) ** 3;
+    inputRange.push(start + duration * t);
+    outputRange.push(from + (to - from) * eased);
+  }
+  return { inputRange, outputRange, extrapolate: 'clamp' as const };
+}
 const AnimatedBlur = Animated.createAnimatedComponent(BlurView);
 
 /** Keeps a blur layer only while Home is still loading. */
@@ -104,28 +120,25 @@ export function GlassReveal({ index, section = false, children }: { index: numbe
   const loading = useLoading();
   const start = index * BLOCK_STEP_MS;
   if (section) {
-    const range = { inputRange: [start, start + SECTION_MS], extrapolate: 'clamp' as const, easing: EASE_OUT };
     return (
-      <Animated.View style={{ opacity: intro.reveal.interpolate({ ...range, outputRange: [0, 1] }) }}>
+      <Animated.View style={{ opacity: intro.reveal.interpolate(easeOut(start, SECTION_MS, 0, 1)) }}>
         {children}
         {loading ? (
           <AnimatedBlur
             pointerEvents="none"
             tint="default"
-            intensity={intro.focus.interpolate({ ...range, outputRange: [SECTION_BLUR, 0] })}
+            intensity={intro.focus.interpolate(easeOut(start, SECTION_MS, SECTION_BLUR, 0))}
             style={[StyleSheet.absoluteFill, styles.sectionBlur]}
           />
         ) : null}
       </Animated.View>
     );
   }
-  const fade = { inputRange: [start, start + BLOCK_FADE_MS], extrapolate: 'clamp' as const, easing: EASE_OUT };
-  const move = { inputRange: [start, start + BLOCK_MOVE_MS], extrapolate: 'clamp' as const, easing: EASE_OUT };
   return (
     <Animated.View
       style={{
-        opacity: intro.reveal.interpolate({ ...fade, outputRange: [0, 1] }),
-        transform: [{ translateY: intro.reveal.interpolate({ ...move, outputRange: [16, 0] }) }],
+        opacity: intro.reveal.interpolate(easeOut(start, BLOCK_FADE_MS, 0, 1)),
+        transform: [{ translateY: intro.reveal.interpolate(easeOut(start, BLOCK_MOVE_MS, 16, 0)) }],
       }}>
       {children}
     </Animated.View>
@@ -136,12 +149,11 @@ export function GlassReveal({ index, section = false, children }: { index: numbe
 export function GlassRevealFocus() {
   const loading = useLoading();
   if (!loading) return null;
-  const range = { inputRange: [0, PAGE_MS], extrapolate: 'clamp' as const, easing: EASE_OUT };
   return (
     <AnimatedBlur
       pointerEvents="none"
       tint="default"
-      intensity={intro.focus.interpolate({ ...range, outputRange: [PAGE_BLUR, 0] })}
+      intensity={intro.focus.interpolate(easeOut(0, PAGE_MS, PAGE_BLUR, 0))}
       style={StyleSheet.absoluteFill}
     />
   );
