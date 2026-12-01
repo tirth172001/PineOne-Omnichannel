@@ -206,9 +206,9 @@ export function GlassDayCard({ children }: { children: ReactNode }) {
 export type GlassActionItem = { label: string; icon: ReiconName; onPress?: () => void };
 
 /** Round frosted actions with their names under them (Revolut: Get paid, Payout, Integrations, More). */
-export function GlassActions({ actions }: { actions: GlassActionItem[] }) {
+export function GlassActions({ actions, style }: { actions: GlassActionItem[]; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={styles.actions}>
+    <View style={[styles.actions, style]}>
       {actions.map((action) => (
         <TouchableRipple key={action.label} onPress={action.onPress} borderless accessibilityRole="button" accessibilityLabel={action.label} style={styles.action}>
           <View style={styles.actionContent}>
@@ -757,7 +757,7 @@ const styles = StyleSheet.create({
   surface: { overflow: 'hidden' },
   surfaceTint: { backgroundColor: 'rgba(255,255,255,0.55)' },
   // Room above and below the total, so it stands apart from the header and the actions.
-  openHero: { alignItems: 'center', gap: 2, paddingTop: 48, paddingBottom: 32, paddingHorizontal: GLASS.inset },
+  openHero: { alignItems: 'center', gap: 2, paddingTop: 48, paddingBottom: 8, paddingHorizontal: GLASS.inset },
   openHeroLabel: { fontFamily: Fonts.medium, fontSize: 14, lineHeight: 20, color: '#262626' },
   openHeroAmount: { maxWidth: '100%', fontFamily: Fonts.figure, fontSize: 40, lineHeight: 48, letterSpacing: -1.4, color: INK, ...NUMERIC },
   openHeroPaise: { fontFamily: Fonts.figure, fontSize: 28, letterSpacing: -1, color: MUTED },

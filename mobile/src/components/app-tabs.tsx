@@ -8,6 +8,7 @@ import { HeaderActionsProvider, HeaderActionsSlot, useHeaderActionsStore } from 
 import { useAiNudges, WhatsNew } from '@/components/whats-new';
 import { AppHeader, BackButton, GlassBackButton, useCollapsingHeader } from '@/components/page-header';
 import { GlassBackground, GlassHomeHeader, GlassPageHeader } from '@/components/overview/glass-home';
+import { GlassReveal, GlassRevealBackground, GlassSplash, useGlassIntro } from '@/components/overview/glass-splash';
 import { ScopeIntroProvider, useScopeLine } from '@/components/scope-intro';
 import { ScopeSwitcherProvider, useOpenScopeSwitcher } from '@/components/scope-switcher';
 import { ScreenTabs } from '@/components/screen-tabs';
@@ -492,11 +493,13 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
   // Glass trial (Figma 8489:51790): Home first, then the other pages one by one (GLASS_TABS); the rest keep the app's look.
   const glass = GLASS_TABS.has(tab) && Boolean(business.organisation.glassHome);
   const [glassTrailing, setGlassTrailing] = useState<ReactNode>(null);
+  // The glass launch (splash → Home rising in), once per app launch on the first glass Home.
+  const glassIntro = useGlassIntro(glass && tab === 'index');
   const initials = CURRENT_USER.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      {glass ? <GlassBackground /> : null}
+      {glass ? tab === 'index' ? <GlassRevealBackground /> : <GlassBackground /> : null}
       <View style={{ flex: 1 }}>
         {/* Without the bar, content only needs to clear the home indicator. */}
         <TabNavBarContext.Provider value={{ height: showNav ? navHeight : bottomInset, hidden, onScroll, openModules }}>
@@ -521,7 +524,9 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
           scrollY={scrollY}
         />
       ) : glass ? (
-        <GlassHomeHeader
+        <View pointerEvents="box-none" style={styles.glassHomeHeader}>
+          <GlassReveal index={0}>
+            <GlassHomeHeader
           onLayout={header.onBarLayout}
           initials={initials}
           avatar={CURRENT_USER.avatar}
@@ -532,6 +537,8 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
           unreadCount={notifications.unread}
           scrollY={scrollY}
         />
+          </GlassReveal>
+        </View>
       ) : <AppHeader
         onLayout={header.onBarLayout}
         // Modules outside the bar (devices, stores, users, payment links) are opened from the profile: Back returns there.
@@ -594,6 +601,7 @@ export function TabChrome({ tab, children }: { tab: TabKey; children: ReactNode 
           />
         </Animated.View>
       ) : null}
+      {glassIntro.playing ? <GlassSplash onDone={glassIntro.done} /> : null}
       {/* Each launch, Overview (where the app always opens) announces Agents and Guide (see whats-new.tsx), for merchants that have both. */}
       {showNav && tab === 'index' && aiProducts.agents && aiProducts.guide ? <WhatsNew /> : null}
     </View>
@@ -605,6 +613,8 @@ const styles = StyleSheet.create({
   page: { flex: 1, zIndex: 1 },
   // Overlays the page so it can slide away without leaving a gap.
   navBar: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  // Holds the glass Home bar's reveal over the page (the bar places itself at the top).
+  glassHomeHeader: { position: 'absolute', top: 0, left: 0, right: 0 },
   tabs: { position: 'absolute', top: 0, left: 0, right: 0 },
   // Attached to the top edge: only the content-facing (bottom) corners are rounded.
 });

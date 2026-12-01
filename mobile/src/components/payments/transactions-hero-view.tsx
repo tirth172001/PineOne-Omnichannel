@@ -59,6 +59,8 @@ export function TransactionsHeroView() {
           }
         />
         <GlassActions
+          // 48 from the actions to the first day, matching the 48 above the total.
+          style={styles.glassActions}
           actions={[
             // Search opens its own page (search across these dates, filters in a sheet); then the page's two options.
             { label: 'Search', icon: 'search', onPress: () => router.push({ pathname: '/payments/search', params: { period: period.preset === 'custom' ? '30d' : period.preset } }) },
@@ -177,6 +179,8 @@ const styles = StyleSheet.create({
   container: { gap: 16 },
   // Glass pages: 16 from the screen's edges, as Home (the tab content is padded 8).
   glassContainer: { marginHorizontal: 8, gap: 16 },
+  // The actions' own 8 + the page's 16 gap + 24 = 48.
+  glassActions: { marginBottom: 24 },
   glassHint: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16 },
   // The container's gap plus the hero's open foot.
   overHero: { marginTop: -(16 + HERO_OVERLAP) },

@@ -4,6 +4,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 
 import { TabChrome, useTabNavBar, useTabScroll } from '@/components/app-tabs';
 import { ExploreProducts } from '@/components/overview/explore-products';
+import { GlassReveal } from '@/components/overview/glass-splash';
 import { GLASS, GlassOnDemandBanner, GlassPaymentsCard, GlassSettlementCard, glassCardStyle } from '@/components/overview/glass-home';
 import { OnDemandSheet } from '@/components/payments/on-demand-sheet';
 import { OnDemandBanner } from '@/components/overview/on-demand-banner';
@@ -89,6 +90,7 @@ function OverviewContent() {
           refreshControl={refreshControl}
           {...tabScroll.scrollProps}
           contentContainerStyle={[styles.glassContent, { paddingTop: tabScroll.contentTop + GLASS.top, paddingBottom: 32 + navBar.height }]}>
+          <GlassReveal index={1}>
           <GlassPaymentsCard
             // On one channel there's nothing to split by channel: its latest payments instead.
             split={organisation.glassHome === 'channels' && channel !== 'all' ? 'recent' : organisation.glassHome}
@@ -104,6 +106,8 @@ function OverviewContent() {
             onPressPayment={(transactionId) => router.push(`/payments/transactions/${transactionId}`)}
             onPressHistory={() => router.navigate('/payments')}
           />
+          </GlassReveal>
+          <GlassReveal index={2}>
           <GlassSettlementCard
             settled={settled}
             line={`${settledCount} ${settledCount === 1 ? 'payment' : 'payments'} settled • ${settledDay.pinelabs.lastSettledLabel.replace(/^Last settled (today|yesterday) at/, 'Last settled at')}`}
@@ -113,8 +117,13 @@ function OverviewContent() {
             onDayChange={setSettlementDay}
             onPressHistory={() => router.navigate('/settlements')}
           />
-          <GlassOnDemandBanner onPress={() => setOnDemandOpen(true)} />
-          <ExploreProducts onPressViewAll={navBar.openModules} onPressBanner={navBar.openModules} cardStyle={styles.glassExplore} bannerRadius={14} />
+          </GlassReveal>
+          <GlassReveal index={3}>
+            <GlassOnDemandBanner onPress={() => setOnDemandOpen(true)} />
+          </GlassReveal>
+          <GlassReveal index={4}>
+            <ExploreProducts onPressViewAll={navBar.openModules} onPressBanner={navBar.openModules} cardStyle={styles.glassExplore} bannerRadius={14} />
+          </GlassReveal>
         </Animated.ScrollView>
         {pullIndicator}
         <OnDemandSheet visible={onDemandOpen} onDismiss={() => setOnDemandOpen(false)} />

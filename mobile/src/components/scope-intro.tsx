@@ -66,7 +66,8 @@ type ScopeIntroProviderProps = {
 export function ScopeIntroProvider({ scopedPage, allowAllChannels, children }: ScopeIntroProviderProps) {
   const theme = useTheme();
   const business = useBusiness();
-  const [phase, setPhase] = useState<Phase>('pending');
+  // The glass trial's own launch (glass-splash.tsx) stands in for this intro, so those merchants start past it.
+  const [phase, setPhase] = useState<Phase>(() => (business.organisation.glassHome ? 'done' : 'pending'));
   const [anchor, setAnchor] = useState<Rect | null>(null);
   const [highlight] = useState(() => new Animated.Value(0));
   const lastSeen = useRef<string | null>(null);
@@ -87,12 +88,12 @@ export function ScopeIntroProvider({ scopedPage, allowAllChannels, children }: S
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'background') backgroundedAt = Date.now();
       if (state === 'active' && backgroundedAt !== null) {
-        if (Date.now() - backgroundedAt > NEW_SESSION_AFTER_MS) setPhase('pending');
+        if (Date.now() - backgroundedAt > NEW_SESSION_AFTER_MS && !business.organisation.glassHome) setPhase('pending');
         backgroundedAt = null;
       }
     });
     return () => subscription.remove();
-  }, []);
+  }, [business.organisation.glassHome]);
 
   const channel = allowAllChannels ? business.channel : business.specificChannel;
   const label = business.scopeText(allowAllChannels).split(' · ').join(' • ');
